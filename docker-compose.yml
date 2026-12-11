@@ -1,0 +1,36 @@
+name: neterp
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector:0.166.0
+    command: ["--config=/etc/otel-collector/config.yaml"]
+    volumes:
+      - ./config/otel-collector:/etc/otel-collector:ro
+
+  addresses-api:
+    build:
+      context: .
+      dockerfile: src/Addresses/Addresses.Api/Dockerfile
+    environment:
+      ConnectionStrings__Addresses: ${ADDRESSES_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      Observability__OtlpEndpoint: http://otel-collector:4317
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      - otel-collector
+
+  gateway:
+    build:
+      context: .
+      dockerfile: src/infrastructure/Gateway/Dockerfile
+    environment:
+      Kestrel__Certificates__Default__Path: /https/gateway.pfx
+      Kestrel__Certificates__Default__Password: ${GATEWAY_CERTIFICATE_PASSWORD:?Ejecuta New-EnvFile.ps1}
+      Observability__OtlpEndpoint: http://otel-collector:4317
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./config/gateway/https:/https:ro
+    depends_on:
+      - addresses-api
+      - otel-collector

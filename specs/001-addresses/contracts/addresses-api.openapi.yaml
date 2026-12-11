@@ -1,0 +1,571 @@
+openapi: 3.1.0
+info:
+  title: Addresses API
+  version: v1
+  description: >-
+    Consulta de la jerarquía geográfica y alta y consulta de direcciones.
+    Contrato de diseño; el documento definitivo lo genera el servicio y lo
+    publica el Gateway en /openapi/addresses/v1.json.
+servers:
+  - url: /
+tags:
+  - name: Catalogs
+  - name: Addresses
+paths:
+  /api/v1/addresses/countries:
+    get:
+      tags: [Catalogs]
+      operationId: GetCountries
+      summary: HU1. Consultar países
+      parameters:
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/Pagination'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Página de países ordenados por nombre
+          headers:
+            X-Pagination:
+              $ref: '#/components/headers/Pagination'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Country'
+              example:
+                - id: 1
+                  name: México
+                  flag: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/states:
+    get:
+      tags: [Catalogs]
+      operationId: GetStates
+      summary: HU2. Consultar estados de un país
+      parameters:
+        - name: country_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: 1
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/Pagination'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Página de estados ordenados por nombre
+          headers:
+            X-Pagination:
+              $ref: '#/components/headers/Pagination'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/State'
+              example:
+                - id: 14
+                  name: Jalisco
+                  coat_of_arms: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/municipalities:
+    get:
+      tags: [Catalogs]
+      operationId: GetMunicipalities
+      summary: HU3. Consultar municipios de un estado
+      parameters:
+        - name: state_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 14
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/Pagination'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          $ref: '#/components/responses/CatalogPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/localities:
+    get:
+      tags: [Catalogs]
+      operationId: GetLocalities
+      summary: HU4. Consultar localidades de un municipio
+      parameters:
+        - name: municipality_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 120
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/Pagination'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          $ref: '#/components/responses/CatalogPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/settlement-types:
+    get:
+      tags: [Catalogs]
+      operationId: GetSettlementTypes
+      summary: HU5. Consultar tipos de asentamiento
+      parameters:
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Todos los tipos que cumplen el filtro, ordenados por nombre
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+              example:
+                - id: 1
+                  name: Colonia
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/settlements:
+    get:
+      tags: [Catalogs]
+      operationId: GetSettlements
+      summary: HU6. Consultar colonias de una localidad
+      parameters:
+        - name: locality_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 35
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/Pagination'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          $ref: '#/components/responses/CatalogPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/streets:
+    get:
+      tags: [Catalogs]
+      operationId: GetStreets
+      summary: HU7. Consultar calles de una colonia
+      parameters:
+        - name: settlement_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/Pagination'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          $ref: '#/components/responses/CatalogPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses:
+    post:
+      tags: [Addresses]
+      operationId: CreateAddress
+      summary: HU8. Guardar una dirección
+      description: Crea las colonias y calles que no existan. Se guarda todo o nada.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAddress'
+      responses:
+        '200':
+          description: Ya existía una dirección idéntica; no se creó otra
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressId'
+              example:
+                id: 7
+        '201':
+          description: Dirección creada
+          headers:
+            Location:
+              description: Ruta de la dirección creada
+              schema:
+                type: string
+              example: /api/v1/addresses/7
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressId'
+              example:
+                id: 7
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/{id}:
+    get:
+      tags: [Addresses]
+      operationId: GetAddressById
+      summary: HU9. Obtener una dirección
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 7
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Dirección con los identificadores de su jerarquía
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+              example:
+                id: 7
+                country_id: 1
+                state_id: 14
+                municipality_id: 120
+                locality_id: 35
+                settlement_id: 1
+                settlement_type_id: 1
+                street_id: 1
+                street_a_id: null
+                street_b_id: null
+                zip_code: '44160'
+                internal_number: 4B
+                external_number: '123'
+                indications: Portón negro
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          description: La dirección no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                title: No encontrado
+                status: 404
+                detail: No se encontró la dirección solicitada.
+        '500':
+          description: A la jerarquía de la calle principal le falta un nivel
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                title: Datos inconsistentes
+                status: 500
+                detail: Los datos solicitados están incompletos.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  parameters:
+    Name:
+      name: name
+      in: query
+      required: false
+      description: Parte del nombre. Ignora mayúsculas y acentos; distingue la "ñ" de la "n".
+      schema:
+        type: string
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Idioma de los mensajes
+      schema:
+        type: string
+        enum: [es-MX, en-US]
+        default: es-MX
+    Pagination:
+      name: X-Pagination
+      in: header
+      required: false
+      description: Página solicitada, en JSON. Por defecto, página 1 con 10 registros.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PaginationRequest'
+          example:
+            page: 1
+            page_size: 10
+  headers:
+    Pagination:
+      description: Datos de la página entregada, en JSON
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PaginationResponse'
+          example:
+            page: 1
+            page_size: 10
+            total_count: 250
+            total_pages: 25
+  responses:
+    CatalogPage:
+      description: Página de resultados ordenados por nombre
+      headers:
+        X-Pagination:
+          $ref: '#/components/headers/Pagination'
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/CatalogItem'
+          example:
+            - id: 35
+              name: Centro
+    ValidationError:
+      description: Datos inválidos (con detalle por campo) o petición mal formada (sin "errors")
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+          example:
+            title: Error de validación
+            status: 400
+            errors:
+              street.name: [El nombre de la calle es obligatorio.]
+              zip_code: [El código postal no puede exceder 15 caracteres.]
+    ServiceUnavailable:
+      description: La base de datos no responde
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Servicio no disponible
+            status: 503
+            detail: El servicio no está disponible en este momento. Intente más tarde.
+  schemas:
+    PaginationRequest:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+    PaginationResponse:
+      type: object
+      required: [page, page_size, total_count, total_pages]
+      properties:
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_count:
+          type: integer
+        total_pages:
+          type: integer
+    CatalogItem:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    Country:
+      type: object
+      required: [id, name, flag]
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+        flag:
+          type: [string, 'null']
+    State:
+      type: object
+      required: [id, name, coat_of_arms]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        coat_of_arms:
+          type: [string, 'null']
+    AddressStreet:
+      type: object
+      required: [name, settlement_name, settlement_type_id, locality_id]
+      properties:
+        name:
+          type: string
+        settlement_name:
+          type: string
+        settlement_type_id:
+          type: integer
+          format: int32
+        locality_id:
+          type: integer
+          format: int64
+    CreateAddress:
+      type: object
+      required: [street]
+      properties:
+        zip_code:
+          type: [string, 'null']
+          maxLength: 15
+        internal_number:
+          type: [string, 'null']
+          maxLength: 10
+        external_number:
+          type: [string, 'null']
+          maxLength: 10
+        indications:
+          type: [string, 'null']
+        street:
+          $ref: '#/components/schemas/AddressStreet'
+        street_a:
+          oneOf:
+            - $ref: '#/components/schemas/AddressStreet'
+            - type: 'null'
+        street_b:
+          oneOf:
+            - $ref: '#/components/schemas/AddressStreet'
+            - type: 'null'
+      example:
+        zip_code: '44160'
+        internal_number: 4B
+        external_number: '123'
+        indications: Portón negro
+        street:
+          name: Av. Juárez
+          settlement_name: Americana
+          settlement_type_id: 1
+          locality_id: 35
+        street_a: null
+        street_b: null
+    AddressId:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+    Address:
+      type: object
+      required:
+        - id
+        - country_id
+        - state_id
+        - municipality_id
+        - locality_id
+        - settlement_id
+        - settlement_type_id
+        - street_id
+        - street_a_id
+        - street_b_id
+        - zip_code
+        - internal_number
+        - external_number
+        - indications
+      properties:
+        id:
+          type: integer
+          format: int64
+        country_id:
+          type: integer
+          format: int32
+        state_id:
+          type: integer
+          format: int64
+        municipality_id:
+          type: integer
+          format: int64
+        locality_id:
+          type: integer
+          format: int64
+        settlement_id:
+          type: integer
+          format: int64
+        settlement_type_id:
+          type: integer
+          format: int32
+        street_id:
+          type: integer
+          format: int64
+        street_a_id:
+          type: [integer, 'null']
+          format: int64
+        street_b_id:
+          type: [integer, 'null']
+          format: int64
+        zip_code:
+          type: [string, 'null']
+        internal_number:
+          type: [string, 'null']
+        external_number:
+          type: [string, 'null']
+        indications:
+          type: [string, 'null']
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+    ValidationProblem:
+      type: object
+      required: [title, status]
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        errors:
+          type: object
+          description: Mensajes por campo, con los nombres en snake_case
+          additionalProperties:
+            type: array
+            items:
+              type: string

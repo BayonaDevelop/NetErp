@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ValidationErrorTitle" xml:space="preserve">
+    <value>Validation error</value>
+  </data>
+  <data name="ValidationErrorDetail" xml:space="preserve">
+    <value>One or more values are invalid.</value>
+  </data>
+  <data name="BadRequestTitle" xml:space="preserve">
+    <value>Malformed request</value>
+  </data>
+  <data name="BadRequestDetail" xml:space="preserve">
+    <value>The request could not be interpreted. Check its format.</value>
+  </data>
+  <data name="NotFoundTitle" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="InconsistentDataTitle" xml:space="preserve">
+    <value>Inconsistent data</value>
+  </data>
+  <data name="InconsistentDataDetail" xml:space="preserve">
+    <value>The requested data is incomplete.</value>
+  </data>
+  <data name="ServiceUnavailableTitle" xml:space="preserve">
+    <value>Service unavailable</value>
+  </data>
+  <data name="ServiceUnavailableDetail" xml:space="preserve">
+    <value>The service is currently unavailable. Try again later.</value>
+  </data>
+  <data name="UnexpectedErrorTitle" xml:space="preserve">
+    <value>Unexpected error</value>
+  </data>
+  <data name="UnexpectedErrorDetail" xml:space="preserve">
+    <value>An unexpected error occurred. Try again later.</value>
+  </data>
+  <data name="PageOutOfRange" xml:space="preserve">
+    <value>The page number must be 1 or greater.</value>
+  </data>
+  <data name="PageSizeOutOfRange" xml:space="preserve">
+    <value>The page size must be between 1 and 100.</value>
+  </data>
+  <data name="IntegerRequired" xml:space="preserve">
+    <value>The value must be an integer.</value>
+  </data>
+  <data name="PaginationMalformed" xml:space="preserve">
+    <value>The X-Pagination header must be a valid JSON object.</value>
+  </data>
+  <data name="ConnectionStringMissing" xml:space="preserve">
+    <value>The connection string 'ConnectionStrings:{0}' is missing or empty.</value>
+  </data>
+  <data name="AcceptLanguageDescription" xml:space="preserve">
+    <value>Language of the messages.</value>
+  </data>
+  <data name="PaginationRequestDescription" xml:space="preserve">
+    <value>Requested page, as JSON. Defaults to page 1 with 10 records.</value>
+  </data>
+  <data name="PaginationResponseDescription" xml:space="preserve">
+    <value>Details of the returned page, as JSON.</value>
+  </data>
+</root>

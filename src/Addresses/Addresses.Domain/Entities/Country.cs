@@ -1,0 +1,17 @@
+namespace Addresses.Domain.Entities;
+
+public partial class Country : ICatalogEntity
+{
+  public int Id { get; set; }
+  public int Code { get; set; }
+  public string? Iso2 { get; set; }
+  public string? Iso3 { get; set; }
+  public required string Name { get; set; }
+  public string? ZipCodeRegex { get; set; }
+  public string? SatRegistrationRegex { get; set; }
+  public string? Region { get; set; }
+  public string? CoatOfArms { get; set; }
+  public string? Flag { get; set; }
+
+  public virtual ICollection<City> Cities { get; set; } = [];
+}
