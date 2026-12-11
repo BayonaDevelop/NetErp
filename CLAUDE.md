@@ -1,0 +1,151 @@
+# NetErp
+
+Conjunto de microservicios backend para administrar un negocio de ventas y facturación.
+
+## Stack
+
+- **Tecnologías activas**:
+  - Net Core 11
+  - Sql Server
+  - EF Core
+  - FluentValidation
+  - OpenApi
+  - Swagger UI
+  - Scalar
+  - OpenTelemetry
+  - AspNet Core
+  - Yarp
+  - NUnit
+  - Testcontainers (solo en pruebas)
+  - Docker
+  - Docker compose
+
+- **Decisiones técnicas vigentes**:
+  - Se implementará la arquitectura CQRS
+  - Componentes genéricos, estos se definirán en el proyecto `Commons`
+  - Cada Spec utilizará los siguientes proyectos:
+    - **Domain:** Solo contiene la definición de las entidades y las interfaces para su manejo
+    - **Application:** Tiene referencia al proyecto `Domain` y `Commons`, maneja la implementación de CQRS</br> mediante comandos y queries, se utilizará el Mediator definido en `Commons`
+      - La cadena de conexión MUST ir en los secrets del proyecto, dentro de la sección `ConnectionStrings`,</br> en una propiedad con el nombre del spec (por ejemplo, `ConnectionStrings:Addresses`)
+      - La propiedad se crea con un valor vacío; cada spec rellena el valor
+    - **Infrastructure:** Tiene referencia al proyecto `Application` y `Commons`, aquí se hace la implementación de las interfaces definidas en `Domain`
+    - **Api:** Tiene referencia al proyecto `Infrastructure`, aquí irán los endpoints del spec
+    - **Test:** Aquí van todas las pruebas del spec
+
+No asumas lenguaje, framework, ni base de datos adicionales: se deciden en el `plan.md` de cada feature.
+Al aprobar un plan, actualiza esta sección.
+
+## Arrancar y probar en local
+
+- Lo primero es crear una solución de Visual Studio 2026 con el nombre `NetErp`
+- Crear los directorios `config`, `src` y `src/infrastructure`
+- `src/infrastructure` contiene los proyectos compartidos: `Commons`, `Gateway` y `Gateway.Test`
+- El proyecto `docker-compose` MUST ir en la raíz del repositorio, junto a la solución
+- A continuación se creará el proyecto `Commons` dentro del directorio `src/infrastructure`
+- Dentro del directorio `src`, se creará un directorio con el nombre del spec, donde irán los proyectos del spec
+- Los proyectos MUST nombrarse siguiendo la estructura: `[spec].[proyecto]`
+
+| Segmento | Descripción | Formato / Reglas | Ejemplo |
+| :--- | :--- | :--- | :--- |
+| **`[spec]`** | Nombre del spec, sin número | `PascalCase`, sin espacios ni caracteres especiales. | `Addresses`, `Business` |
+| **`[proyecto]`** | Módulo dentro de ese spec. | Valores fijos, no cambian. | `Domain`, `Application`, `Infrastructure`, `Api`, `Test` |
+
+- Todo proyecto `Api` MUST exponerse como contenedor de `Docker` sin `HTTPS`, con el puerto `8080`
+- Una vez creados todos los proyectos del spec hacer lo siguiente:
+  - Comprobar si existe el proyecto `Gateway` en el directorio `src/infrastructure`. Si no existe, crearlo junto con `Gateway.Test`
+  - Utilizando `Yarp` registrar en el `Gateway` los endpoints del proyecto `Api`
+  - Comprobar si existe el proyecto `docker-compose` en la raíz del repositorio
+    - Cualquier configuración necesaria para un contenedor MUST estar en el directorio `config`/[nombre del contenedor]
+    - Si no existe crearlo
+      - Registrar un `OpenTelemetry Collector`
+      - Registrar el `Api` del spec e indicarle que depende del `OpenTelemetry Collector`
+    - Si ya existe
+      - Registrar el `Api` del spec e indicarle que depende del `OpenTelemetry Collector`
+
+## Convenciones
+
+- Flujo Spec Kit: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
+- Todos los proyectos MUST registrarse en la solución
+- Todos los nombres de clases, métodos, variables y constantes MUST estar en inglés
+- Las clases generadas MUST NOT incluir espacios de nombre que no utilicen
+- Todas las clases generadas MUST tener un carácter de enter al final
+- 
+- Consideraciones para las entidades de bases de datos:
+  - Las clases MUST ser de tipo `partial`
+  - Los nombres de las entidades MUST basarse en el nombre de las tablas, en inglés y en singular (por ejemplo, la tabla `Addresses` corresponde a la entidad `Address`)
+  - MUST incluirse las propiedades de navegación en modo `virtual`
+- Consideraciones para métodos asíncronos:
+  - Todos MUST contener el sufijo `Async` en el nombre
+  - Todo método que incluya `Task` en su tipo de retorno MUST quedar marcado como `async`
+  - Toda operación `await` MUST establecer `ConfigureAwait` en `false`
+- Consideraciones para pruebas:
+  - Toda prueba que invoque métodos asíncronos MUST utilizar `CancellationToken.None` como valor para el parámetro `CancellationToken`
+- Consideraciones para los endpoints:
+  - MUST existir en la documentación de `OpenApi`
+  - MUST utilizar como base la ruta `api/v1/[nombre del spec]/`, con el nombre del spec en minúsculas (por ejemplo, `api/v1/addresses/countries`)
+  - La versión de los endpoints MUST indicarse en el segmento `/v` de la base de la ruta (`v1`, `v2`, ...)
+  - MUST aceptar el encabezado `Accept-Language` para seleccionar el idioma; el valor por defecto es `es-MX`
+  - Los nombres de las propiedades JSON de peticiones y respuestas MUST estar en inglés y en snake_case (por ejemplo `zip_code`, `internal_number`)
+  - Si el endpoint maneja paginado, MUST documentar el encabezado `X-Pagination` en `OpenApi`
+- Consideraciones para la paginación:
+  - Los datos de paginación MUST enviarse y recibirse en el encabezado `X-Pagination`, como JSON en snake_case:
+    - Petición: `{"page": 1, "page_size": 10}`. Ambos son opcionales; por defecto, página 1 y 10 registros
+    - Respuesta: `{"page": 1, "page_size": 10, "total_count": 57, "total_pages": 6}`
+  - El encabezado se lee y se escribe mediante un `DTO` definido en `Commons`, el mismo para todos los proyectos `Api`
+  - Un número de página menor que 1 o no numérico es un error de validación.
+  - Un tamaño de página menor que 1, mayor que 100 o no numérico es un error de validación.
+  - Si no hay datos que cumplan el filtro, se entrega una lista vacía con total 0, no un error.
+  - Si la página pedida es mayor que las existentes, se entrega una lista vacía con el total real, no un error.
+- Consideraciones para el proyecto `Commons`:
+  - MUST NOT tener pruebas propias; se comprueba con las pruebas de los proyectos que hacen referencia a él
+  - Tendrá los siguientes directorios:
+    - **Mediator:** Mediador propio para CQRS que usan todos los proyectos `Application` de las specs:
+      - Comandos y consultas (`ICommand<TResult>`, `IQuery<TResult>`) con sus manejadores (`ICommandHandler`, `IQueryHandler`);</br> `IMediator` (`SendAsync` para comandos, `QueryAsync` para consultas) y `IPipelineBehavior`, la interfaz de los comportamientos.
+    - **I18n:** soporte multilenguaje que usan todas las specs:
+      - `AddMultiLanguageSupport`: configura el soporte multilenguaje; lo llama `AppServices.RegistrationOfI18n`.
+      - `ResxLocalizer`: obtiene los textos traducibles de los archivos `.resx`.
+    - **Resources**: textos traducibles comunes:
+      - Solo los `.resx` de mensajes comunes; los textos propios de cada spec van en su proyecto Application.
+    - **ExceptionHandlers**: manejo de errores que usan todas las specs; ninguna spec define manejadores de errores propios:
+      - `CommandUnhandledExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de comandos ante errores no controlados.
+      - `CommandValidationExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de comandos ante errores de validación.
+      - `QueryUnhandledExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de consultas ante errores no controlados.
+      - `QueryValidationExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de consultas ante errores de validación.
+    - Los dos comportamientos `…ValidationExceptionHandler` no validan: dejan pasar la `ValidationException`. La validación la hace `ValidationFilter<T>` en el endpoint  
+    `UnhandledExceptionHandler` convierten una `DbException`, sola o envuelta por EF Core (p. ej. en una `InvalidOperationException` de fallo transitorio), en `ServiceUnavailableException`.
+  - `ValidationExceptionHandler`: atiende la validación con FluentValidation (`ValidationException` → 400).
+    - `GenericExceptionHandler`: traduce las excepciones genéricas y las peticiones mal formadas a `ProblemDetails` localizados (`NotFoundException` → 404, `InconsistentDataException` → 500, `ServiceUnavailableException` → 503, `BadHttpRequestException` → 400, cualquier otra → 500).
+    - Excepciones genéricas que usan todas las specs: `NotFoundException`, `InconsistentDataException` y `ServiceUnavailableException`.
+    - Los cuatro comportamientos del Mediator se usan en el proyecto Application de cada spec al crear sus commands y queries.
+  - **EndPoints:** definición de endpoints que usan todas las specs; ninguna spec define su propio filtro de validación:
+    - `IEndpoint`: interfaz que implementa cada endpoint de una spec.
+    - Extensión de `IEndpointRouteBuilder`: registra todos los `IEndpoint`.
+    - `ValidationFilter<T>`: filtro genérico que aplica FluentValidation antes de cada endpoint.
+  - **AppServices:** registro de servicios que usan todas las specs:
+    - `RegistrationOfApplicationServices`: registra los servicios del proyecto Application de la spec.
+    - `RegistrationOfInfrastructureServices`: registra los servicios del proyecto Infrastructure de la spec.
+    - `RegistrationOfI18n`: registra el soporte multilenguaje en el proyecto Api llamando a `I18n.AddMultiLanguageSupport`.
+    - `RegistrationOfOpenApi`: registra OpenAPI de forma compartida. Solo genera el documento JSON de cada servicio, sin interfaz;</br> el Gateway lo publica en `/openapi/<spec>/v1.json` y lo muestra con Swagger UI y Scalar.
+  - **Observability:** directorio con la telemetría de OpenTelemetry que usan todas las specs; cada `Api` y el `Gateway` la registran con `ObservabilityExtensions`:
+    - `ObservabilitySettings`: clase sellada con la configuración; la constante `SectionName = "Observability"`, la propiedad `OtlpEndpoint` (por defecto `"http://localhost:4317"`) y la propiedad `ServiceVersion` (por defecto `"1.0.0"`).
+    - `ObservabilityExtensions`: clase estática que registra OpenTelemetry usando `ObservabilitySettings`.
+- **TDD:** primero la prueba que falla, luego el mínimo código que la pasa, luego refactorizar.
+- **CQRS:** la lógica de Application se expresa como commands y queries del Mediator de Commons; no se usa MediatR.
+- **DTO's:** Toda clase que defina un DTO MUST tener el sufijo `DTO`
+- **Clean Code:** nombres claros, funciones pequeñas, sin código muerto ni comentarios redundantes.
+- **Sangría:** todas las clases usan 2 espacios por nivel de sangría.
+- **Comparación de cadenas:** las cadenas se comparan con `string.Compare(a, b, StringComparison.Ordinal) == 0` (o `!= 0`) en lugar de `==` o `!=`;</br> acepta nulos y compara carácter por carácter, sin depender del idioma. Excepción: dentro de las consultas LINQ de EF Core (las que se traducen a SQL) se usa `CompareTo`.
+- Consideraciones del Gateway:
+  - MUST generarse con la primera spec; las specs siguientes solo registran en él los endpoints de su `Api`
+  - MUST generar un proyecto `Gateway.Test` para las pruebas
+  - MUST exponerse como contenedor de `Docker` y admitir solo el protocolo `HTTPS`
+  - Los endpoints de un `Api` MUST NOT ser accesibles directamente; siempre se accede a ellos desde el `Gateway`
+- Solo se construye lo que está en la spec; las ideas nuevas se proponen para una spec futura.
+- Entre dos soluciones, la más simple; la complejidad extra se justifica en el plan.
+- Textos visibles al usuario traducibles, nunca fijos en el código. Por defecto: `es-MX` y `MXN`.
+- Conexiones y credenciales siempre como secrets, declarados en la spec; nunca en el repositorio.
+- Terminado = criterios de éxito comprobados llamando a los endpoints.
+- Specs y documentación en español.
+- Ramas: `master` es la principal; se trabaja en `develop`.
+
+Las reglas de producto viven en .specify/memory/constitution.md y el estado del producto en specs/README.md

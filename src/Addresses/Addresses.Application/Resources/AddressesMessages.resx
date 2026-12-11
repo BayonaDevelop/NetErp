@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddressNotFound" xml:space="preserve">
+    <value>No se encontró la dirección solicitada.</value>
+  </data>
+  <data name="CountryIdRequired" xml:space="preserve">
+    <value>El identificador del país es obligatorio.</value>
+  </data>
+  <data name="StateIdRequired" xml:space="preserve">
+    <value>El identificador del estado es obligatorio.</value>
+  </data>
+  <data name="MunicipalityIdRequired" xml:space="preserve">
+    <value>El identificador del municipio es obligatorio.</value>
+  </data>
+  <data name="LocalityIdRequired" xml:space="preserve">
+    <value>El identificador de la localidad es obligatorio.</value>
+  </data>
+  <data name="SettlementIdRequired" xml:space="preserve">
+    <value>El identificador de la colonia es obligatorio.</value>
+  </data>
+  <data name="IdentifierNotNumeric" xml:space="preserve">
+    <value>El identificador debe ser un número entero.</value>
+  </data>
+  <data name="StreetRequired" xml:space="preserve">
+    <value>La calle principal es obligatoria.</value>
+  </data>
+  <data name="StreetNameRequired" xml:space="preserve">
+    <value>El nombre de la calle es obligatorio.</value>
+  </data>
+  <data name="SettlementNameRequired" xml:space="preserve">
+    <value>El nombre de la colonia es obligatorio.</value>
+  </data>
+  <data name="SettlementTypeIdRequired" xml:space="preserve">
+    <value>El tipo de asentamiento es obligatorio.</value>
+  </data>
+  <data name="LocalityNotFound" xml:space="preserve">
+    <value>La localidad indicada no existe.</value>
+  </data>
+  <data name="SettlementTypeNotFound" xml:space="preserve">
+    <value>El tipo de asentamiento indicado no existe.</value>
+  </data>
+  <data name="ZipCodeTooLong" xml:space="preserve">
+    <value>El código postal no puede exceder 15 caracteres.</value>
+  </data>
+  <data name="InternalNumberTooLong" xml:space="preserve">
+    <value>El número interior no puede exceder 10 caracteres.</value>
+  </data>
+  <data name="ExternalNumberTooLong" xml:space="preserve">
+    <value>El número exterior no puede exceder 10 caracteres.</value>
+  </data>
+  <data name="NameDescription" xml:space="preserve">
+    <value>Parte del nombre. Ignora mayúsculas y acentos; distingue la "ñ" de la "n".</value>
+  </data>
+  <data name="CountryIdDescription" xml:space="preserve">
+    <value>Identificador del país.</value>
+  </data>
+  <data name="StateIdDescription" xml:space="preserve">
+    <value>Identificador del estado.</value>
+  </data>
+  <data name="MunicipalityIdDescription" xml:space="preserve">
+    <value>Identificador del municipio.</value>
+  </data>
+  <data name="LocalityIdDescription" xml:space="preserve">
+    <value>Identificador de la localidad.</value>
+  </data>
+  <data name="SettlementIdDescription" xml:space="preserve">
+    <value>Identificador de la colonia.</value>
+  </data>
+  <data name="AddressIdDescription" xml:space="preserve">
+    <value>Identificador de la dirección.</value>
+  </data>
+  <data name="GetCountriesSummary" xml:space="preserve">
+    <value>Consultar países</value>
+  </data>
+  <data name="GetCountriesDescription" xml:space="preserve">
+    <value>Devuelve una página de países ordenados por nombre, con su bandera.</value>
+  </data>
+  <data name="GetStatesSummary" xml:space="preserve">
+    <value>Consultar estados de un país</value>
+  </data>
+  <data name="GetStatesDescription" xml:space="preserve">
+    <value>Devuelve una página de estados ordenados por nombre, con su escudo de armas.</value>
+  </data>
+  <data name="GetMunicipalitiesSummary" xml:space="preserve">
+    <value>Consultar municipios de un estado</value>
+  </data>
+  <data name="GetMunicipalitiesDescription" xml:space="preserve">
+    <value>Devuelve una página de municipios ordenados por nombre.</value>
+  </data>
+  <data name="GetLocalitiesSummary" xml:space="preserve">
+    <value>Consultar localidades de un municipio</value>
+  </data>
+  <data name="GetLocalitiesDescription" xml:space="preserve">
+    <value>Devuelve una página de localidades ordenadas por nombre.</value>
+  </data>
+  <data name="GetSettlementTypesSummary" xml:space="preserve">
+    <value>Consultar tipos de asentamiento</value>
+  </data>
+  <data name="GetSettlementTypesDescription" xml:space="preserve">
+    <value>Devuelve todos los tipos de asentamiento ordenados por nombre, sin paginar.</value>
+  </data>
+  <data name="GetSettlementsSummary" xml:space="preserve">
+    <value>Consultar colonias de una localidad</value>
+  </data>
+  <data name="GetSettlementsDescription" xml:space="preserve">
+    <value>Devuelve una página de colonias ordenadas por nombre. Las que se repiten con distinto código postal aparecen por separado.</value>
+  </data>
+  <data name="GetStreetsSummary" xml:space="preserve">
+    <value>Consultar calles de una colonia</value>
+  </data>
+  <data name="GetStreetsDescription" xml:space="preserve">
+    <value>Devuelve una página de calles ordenadas por nombre.</value>
+  </data>
+  <data name="CreateAddressSummary" xml:space="preserve">
+    <value>Guardar una dirección</value>
+  </data>
+  <data name="CreateAddressDescription" xml:space="preserve">
+    <value>Crea las colonias y calles que no existan. Se guarda todo o nada. Responde 201 si crea la dirección y 200 si ya existía una idéntica.</value>
+  </data>
+  <data name="GetAddressByIdSummary" xml:space="preserve">
+    <value>Obtener una dirección</value>
+  </data>
+  <data name="GetAddressByIdDescription" xml:space="preserve">
+    <value>Devuelve la dirección con los identificadores de su jerarquía geográfica.</value>
+  </data>
+</root>

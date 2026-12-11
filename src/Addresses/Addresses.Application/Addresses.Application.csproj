@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UserSecretsId>neterp-addresses</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Addresses.Domain\Addresses.Domain.csproj" />
+    <ProjectReference Include="..\..\infrastructure\Commons\Commons.csproj" />
+  </ItemGroup>
+
+</Project>
