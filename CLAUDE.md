@@ -146,6 +146,10 @@ Al aprobar un plan, actualiza esta sección.
 - Conexiones y credenciales siempre como secrets, declarados en la spec; nunca en el repositorio.
 - Terminado = criterios de éxito comprobados llamando a los endpoints.
 - Specs y documentación en español.
-- Ramas: `master` es la principal; se trabaja en `develop`.
+- Ramas:
+  - `master` es la principal; `develop` es la base de las ramas de las specs.
+  - Al crear una spec MUST crearse también su rama de git, a partir de `develop`, antes de escribir sus archivos.
+  - La rama MUST llamarse igual que el directorio de la spec (por ejemplo, `specs/001-addresses` → rama `001-addresses`).
+  - Todo el trabajo de la spec se hace en su rama.
 
 Las reglas de producto viven en .specify/memory/constitution.md y el estado del producto en specs/README.md
