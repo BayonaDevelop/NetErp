@@ -16,7 +16,6 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
   - AspNet Core
   - Yarp
   - NUnit
-  - Testcontainers (solo en pruebas)
   - Docker
   - Docker compose
 
@@ -28,6 +27,8 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
     - **Application:** Tiene referencia al proyecto `Domain` y `Commons`, maneja la implementación de CQRS</br> mediante comandos y queries, se utilizará el Mediator definido en `Commons`
       - La cadena de conexión MUST ir en los secrets del proyecto, dentro de la sección `ConnectionStrings`,</br> en una propiedad con el nombre del spec (por ejemplo, `ConnectionStrings:Addresses`)
       - La propiedad se crea con un valor vacío; cada spec rellena el valor
+      - En los mismos secrets MUST existir la propiedad `ConnectionStrings:[spec]Test` (por ejemplo, `ConnectionStrings:AddressesTest`),</br> con la cadena de la base de las pruebas automáticas, externa a Docker Compose (por ejemplo, `erp-test`)
+      - `New-EnvFile.ps1` genera el `.env` de Docker Compose desde `ConnectionStrings:[spec]` y cambia `127.0.0.1` o `localhost` por `host.docker.internal`,</br> porque dentro de un contenedor `127.0.0.1` es el propio contenedor
     - **Infrastructure:** Tiene referencia al proyecto `Application` y `Commons`, aquí se hace la implementación de las interfaces definidas en `Domain`
     - **Api:** Tiene referencia al proyecto `Infrastructure`, aquí irán los endpoints del spec
     - **Test:** Aquí van todas las pruebas del spec
@@ -38,11 +39,12 @@ Al aprobar un plan, actualiza esta sección.
 ## Arrancar y probar en local
 
 - Lo primero es crear una solución de Visual Studio 2026 con el nombre `NetErp`
-- Crear los directorios `config`, `src` y `src/infrastructure`
+- Crear los directorios `config`, `src`, `src/infrastructure` y `src/services`
 - `src/infrastructure` contiene los proyectos compartidos: `Commons`, `Gateway` y `Gateway.Test`
+- `Gateway` en sus secrets dene contener una propiedad llamada "KerstelPassword" con el valor generado aleatoriamente y almacenado en una cadena base64
 - El proyecto `docker-compose` MUST ir en la raíz del repositorio, junto a la solución
 - A continuación se creará el proyecto `Commons` dentro del directorio `src/infrastructure`
-- Dentro del directorio `src`, se creará un directorio con el nombre del spec, donde irán los proyectos del spec
+- Dentro del directorio `src/services`, se creará un directorio con el nombre del spec, donde irán los proyectos del spec
 - Los proyectos MUST nombrarse siguiendo la estructura: `[spec].[proyecto]`
 
 | Segmento | Descripción | Formato / Reglas | Ejemplo |
@@ -56,20 +58,36 @@ Al aprobar un plan, actualiza esta sección.
   - Utilizando `Yarp` registrar en el `Gateway` los endpoints del proyecto `Api`
   - Comprobar si existe el proyecto `docker-compose` en la raíz del repositorio
     - Cualquier configuración necesaria para un contenedor MUST estar en el directorio `config`/[nombre del contenedor]
+      - Excepción: el certificado del `Gateway` va en `src/infrastructure/config/certs`
     - Si no existe crearlo
       - Registrar un `OpenTelemetry Collector`
       - Registrar el `Api` del spec e indicarle que depende del `OpenTelemetry Collector`
     - Si ya existe
       - Registrar el `Api` del spec e indicarle que depende del `OpenTelemetry Collector`
+- Certificado Kerstel
+  - Proyecto `Gateway`
+    - mkdir -p src/infrastructure/config/certs
+    - dotnet dev-certs https -ep ./src/infrastructure/config/certs/certificado.pfx -p "ContraseñaSegura" --trust
+      - `ContraseñaSegura` debe ser reemplazado por el valor de "KerstelPassword" dentro de `secrets` del proyecto `Gateway`
+    - Crear un certificado de Kerstel si no existe en el directorio `src/infrastructure/config/certs`
+    - Verificar que se de confianza con el siguiente comando: dotnet dev-certs https --check --trust
+
 
 ## Convenciones
 
 - Flujo Spec Kit: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
 - Todos los proyectos MUST registrarse en la solución
+- `OpenApi` solo generará el archivo json en cada proyecto `Api`
+- `Gateway` Utilizara `Swagger UI` y `Scalar` para exponer los json generados en los proyectos `Api` ya que se manejara distribuido
 - Todos los nombres de clases, métodos, variables y constantes MUST estar en inglés
+- No se puede definir mas de una clase por archivo
 - Las clases generadas MUST NOT incluir espacios de nombre que no utilicen
 - Todas las clases generadas MUST tener un carácter de enter al final
-- 
+- Al inicializar una colección Utilizar: Collection expressions
+- Al unir cadenas de texto no utilizar concatenación, en su lugaar usar interpolación
+- Hacer que todos los proyectos ignoren los códigos CRR0030 y CRR0035 de CodeRush
+- Hacer que todos los proyectos `Test` y `Commons` ignoren el código CRR0038 de CodeRush
+- En todos los proyectos de `Test` implementar una solucion para mitigar el codigo CRR0054 de CodeRush
 - Consideraciones para las entidades de bases de datos:
   - Las clases MUST ser de tipo `partial`
   - Los nombres de las entidades MUST basarse en el nombre de las tablas, en inglés y en singular (por ejemplo, la tabla `Addresses` corresponde a la entidad `Address`)
@@ -80,6 +98,12 @@ Al aprobar un plan, actualiza esta sección.
   - Toda operación `await` MUST establecer `ConfigureAwait` en `false`
 - Consideraciones para pruebas:
   - Toda prueba que invoque métodos asíncronos MUST utilizar `CancellationToken.None` como valor para el parámetro `CancellationToken`
+  - Las pruebas que usan base de datos MUST conectarse a la base externa de `ConnectionStrings:[spec]Test`; MUST NOT crear contenedores de `SQL Server`
+    - La base la crea el responsable del proyecto, exclusiva para las pruebas automáticas y con la intercalación `SQL_Latin1_General_CP1_CI_AS`
+    - El `[OneTimeSetUp]` del `[SetUpFixture]` borra las tablas que hayan quedado, crea el esquema y las tablas; el `[OneTimeTearDown]` las borra
+    - Antes de tocar la base, las pruebas MUST fallar si su nombre no termina en `-test`, si es la misma base de `ConnectionStrings:[spec]` o si la intercalación es otra
+    - La cadena se puede sustituir con la variable de entorno `ConnectionStrings__[spec]Test`
+    - Antes de ejecutar las pruebas asegurarse de que la bd a la que apunta `ConnectionStrings__[spec]Test` tenga todas las conexiones cerradas
 - Consideraciones para los endpoints:
   - MUST existir en la documentación de `OpenApi`
   - MUST utilizar como base la ruta `api/v1/[nombre del spec]/`, con el nombre del spec en minúsculas (por ejemplo, `api/v1/addresses/countries`)
@@ -87,10 +111,15 @@ Al aprobar un plan, actualiza esta sección.
   - MUST aceptar el encabezado `Accept-Language` para seleccionar el idioma; el valor por defecto es `es-MX`
   - Los nombres de las propiedades JSON de peticiones y respuestas MUST estar en inglés y en snake_case (por ejemplo `zip_code`, `internal_number`)
   - Si el endpoint maneja paginado, MUST documentar el encabezado `X-Pagination` en `OpenApi`
+    - En `OpenApi`, el encabezado de la petición MUST documentarse como texto (`type: string`) con un ejemplo JSON (`{"page":1,"page_size":10}`), y su descripción MUST indicar los campos y sus límites
+    - MUST NOT documentarse el encabezado de la petición con `content: application/json`: `Scalar` enviaría `page,1,page_size,10` en lugar del JSON y el `Api` lo rechazaría
 - Consideraciones para la paginación:
   - Los datos de paginación MUST enviarse y recibirse en el encabezado `X-Pagination`, como JSON en snake_case:
     - Petición: `{"page": 1, "page_size": 10}`. Ambos son opcionales; por defecto, página 1 y 10 registros
     - Respuesta: `{"page": 1, "page_size": 10, "total_count": 57, "total_pages": 6}`
+      - MUST incluir siempre los cuatro valores: la página, el tamaño de página, el total de registros que cumplen el filtro (`total_count`) y el total de páginas (`total_pages`)
+      - `total_pages` es `total_count` entre `page_size`, redondeado hacia arriba; si no hay registros, ambos totales son 0
+      - Las pruebas de cada endpoint paginado MUST comprobar `total_count` y `total_pages`
   - El encabezado se lee y se escribe mediante un `DTO` definido en `Commons`, el mismo para todos los proyectos `Api`
   - Un número de página menor que 1 o no numérico es un error de validación.
   - Un tamaño de página menor que 1, mayor que 100 o no numérico es un error de validación.
@@ -111,12 +140,12 @@ Al aprobar un plan, actualiza esta sección.
       - `CommandValidationExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de comandos ante errores de validación.
       - `QueryUnhandledExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de consultas ante errores no controlados.
       - `QueryValidationExceptionHandler`: comportamiento del Mediator que envuelve a los manejadores de consultas ante errores de validación.
-    - Los dos comportamientos `…ValidationExceptionHandler` no validan: dejan pasar la `ValidationException`. La validación la hace `ValidationFilter<T>` en el endpoint  
-    `UnhandledExceptionHandler` convierten una `DbException`, sola o envuelta por EF Core (p. ej. en una `InvalidOperationException` de fallo transitorio), en `ServiceUnavailableException`.
-  - `ValidationExceptionHandler`: atiende la validación con FluentValidation (`ValidationException` → 400).
-    - `GenericExceptionHandler`: traduce las excepciones genéricas y las peticiones mal formadas a `ProblemDetails` localizados (`NotFoundException` → 404, `InconsistentDataException` → 500, `ServiceUnavailableException` → 503, `BadHttpRequestException` → 400, cualquier otra → 500).
-    - Excepciones genéricas que usan todas las specs: `NotFoundException`, `InconsistentDataException` y `ServiceUnavailableException`.
-    - Los cuatro comportamientos del Mediator se usan en el proyecto Application de cada spec al crear sus commands y queries.
+      - Los dos comportamientos `…ValidationExceptionHandler` no validan: dejan pasar la `ValidationException`. La validación la hace `ValidationFilter<T>` en el endpoint
+      - Los dos comportamientos `…UnhandledExceptionHandler` convierten una `DbException`, sola o envuelta por EF Core (p. ej. en una `InvalidOperationException` de fallo transitorio), en `ServiceUnavailableException`.
+      - `ValidationExceptionHandler`: atiende la validación con FluentValidation (`ValidationException` → 400).
+      - `GenericExceptionHandler`: traduce las excepciones genéricas y las peticiones mal formadas a `ProblemDetails` localizados (`NotFoundException` → 404, `InconsistentDataException` → 500, `ServiceUnavailableException` → 503, `BadHttpRequestException` → 400, cualquier otra → 500).
+      - Excepciones genéricas que usan todas las specs: `NotFoundException`, `InconsistentDataException` y `ServiceUnavailableException`.
+      - Los cuatro comportamientos del Mediator se usan en el proyecto Application de cada spec al crear sus commands y queries.
   - **EndPoints:** definición de endpoints que usan todas las specs; ninguna spec define su propio filtro de validación:
     - `IEndpoint`: interfaz que implementa cada endpoint de una spec.
     - Extensión de `IEndpointRouteBuilder`: registra todos los `IEndpoint`.

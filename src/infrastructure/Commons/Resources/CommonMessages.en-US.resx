@@ -64,7 +64,7 @@
     <value>Language of the messages.</value>
   </data>
   <data name="PaginationRequestDescription" xml:space="preserve">
-    <value>Requested page, as JSON. Defaults to page 1 with 10 records.</value>
+    <value>Requested page, as JSON: page (from 1) and page_size (1 to 100). Both are optional; defaults to page 1 with 10 records.</value>
   </data>
   <data name="PaginationResponseDescription" xml:space="preserve">
     <value>Details of the returned page, as JSON.</value>

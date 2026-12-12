@@ -18,7 +18,7 @@ public static class MultiLanguageExtensions
     services.AddSingleton(new ResxLocalizer([.. specResources, CommonMessages.Resources]));
     services.Configure<RequestLocalizationOptions>(options =>
     {
-      var cultures = SupportedLanguages.Select(CultureInfo.GetCultureInfo).ToList();
+      List<CultureInfo> cultures = [.. SupportedLanguages.Select(CultureInfo.GetCultureInfo)];
       options.DefaultRequestCulture = new RequestCulture(DefaultLanguage);
       options.SupportedCultures = cultures;
       options.SupportedUICultures = cultures;

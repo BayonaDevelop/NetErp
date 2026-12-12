@@ -1,0 +1,596 @@
+{
+  "name": "NetErp - Addresses",
+  "version": "1",
+  "items": [
+    {
+      "type": "folder",
+      "name": "Catalogs",
+      "filename": "Catalogs",
+      "seq": 1,
+      "root": {
+        "meta": {
+          "name": "Catalogs",
+          "seq": 1
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Consultar países",
+          "filename": "Consultar países.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/countries",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de países ordenados por nombre, con su bandera. Responde 200, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar estados de un país",
+          "filename": "Consultar estados de un país.bru",
+          "seq": 2,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/states?country_id={{country_id}}",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "country_id",
+                "value": "{{country_id}}",
+                "description": "Identificador del país.",
+                "type": "query",
+                "enabled": true
+              },
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de estados ordenados por nombre, con su escudo de armas. Responde 200, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar municipios de un estado",
+          "filename": "Consultar municipios de un estado.bru",
+          "seq": 3,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/municipalities?state_id={{state_id}}",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "state_id",
+                "value": "{{state_id}}",
+                "description": "Identificador del estado.",
+                "type": "query",
+                "enabled": true
+              },
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de municipios ordenados por nombre. Responde 200, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar localidades de un municipio",
+          "filename": "Consultar localidades de un municipio.bru",
+          "seq": 4,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/localities?municipality_id={{municipality_id}}",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "municipality_id",
+                "value": "{{municipality_id}}",
+                "description": "Identificador del municipio.",
+                "type": "query",
+                "enabled": true
+              },
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de localidades ordenadas por nombre. Responde 200, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar colonias de una localidad",
+          "filename": "Consultar colonias de una localidad.bru",
+          "seq": 5,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/settlements?locality_id={{locality_id}}",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "locality_id",
+                "value": "{{locality_id}}",
+                "description": "Identificador de la localidad.",
+                "type": "query",
+                "enabled": true
+              },
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de colonias ordenadas por nombre. Las que se repiten con distinto código postal aparecen por separado. Responde 200, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar calles de una colonia",
+          "filename": "Consultar calles de una colonia.bru",
+          "seq": 6,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/streets?settlement_id={{settlement_id}}",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "settlement_id",
+                "value": "{{settlement_id}}",
+                "description": "Identificador de la colonia.",
+                "type": "query",
+                "enabled": true
+              },
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de calles ordenadas por nombre. Responde 200, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar tipos de asentamiento",
+          "filename": "Consultar tipos de asentamiento.bru",
+          "seq": 7,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/settlement-types",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "name",
+                "value": "",
+                "description": "Parte del nombre. Ignora mayúsculas y acentos; distingue la \"ñ\" de la \"n\".",
+                "type": "query",
+                "enabled": false
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve todos los tipos de asentamiento ordenados por nombre, sin paginar. Responde 200 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "Addresses",
+      "filename": "Addresses",
+      "seq": 2,
+      "root": {
+        "meta": {
+          "name": "Addresses",
+          "seq": 2
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Guardar una dirección",
+          "filename": "Guardar una dirección.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses",
+            "method": "POST",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"zip_code\": \"44160\",\n  \"internal_number\": \"4B\",\n  \"external_number\": \"123\",\n  \"indications\": \"Portón negro\",\n  \"street\": {\n    \"name\": \"Av. Juárez\",\n    \"settlement_name\": \"Americana\",\n    \"settlement_type_id\": {{settlement_type_id}},\n    \"locality_id\": {{locality_id}}\n  },\n  \"street_a\": null,\n  \"street_b\": null\n}",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Guarda una dirección con hasta tres calles. Crea las colonias y calles que no existan; se guarda todo o nada. Responde 201 si crea la dirección, 200 si ya existía una idéntica, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Obtener una dirección",
+          "filename": "Obtener una dirección.bru",
+          "seq": 2,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/:id",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "id",
+                "value": "{{address_id}}",
+                "description": "Identificador de la dirección.",
+                "type": "path",
+                "enabled": true
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve la dirección con los identificadores de su jerarquía geográfica y los nombres de sus calles, colonia y tipo de asentamiento. Responde 200, 400, 404, 500 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "Local",
+      "variables": [
+        {
+          "name": "base_url",
+          "value": "https://localhost:8443",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "language",
+          "value": "es-MX",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "page",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "page_size",
+          "value": "10",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "country_id",
+          "value": "239",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "state_id",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "municipality_id",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "locality_id",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "settlement_id",
+          "value": "570",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "settlement_type_id",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "address_id",
+          "value": "3",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        }
+      ]
+    }
+  ],
+  "brunoConfig": {
+    "version": "1",
+    "name": "NetErp - Addresses",
+    "type": "collection",
+    "ignore": [
+      "node_modules",
+      ".git"
+    ]
+  }
+}

@@ -18,7 +18,7 @@ public sealed class GatewayRoutesTests
   [OneTimeSetUp]
   public async Task StartAsync()
   {
-    _addressesApi = await AddressesApiStub.StartAsync().ConfigureAwait(false);
+    _addressesApi = await AddressesApiStub.StartAsync(CancellationToken.None).ConfigureAwait(false);
     _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
       builder.UseEnvironment("Testing");
@@ -46,7 +46,7 @@ public sealed class GatewayRoutesTests
 
     using var response = await _client.SendAsync(request, CancellationToken.None).ConfigureAwait(false);
 
-    var received = await ReadAsync(response).ConfigureAwait(false);
+    var received = await ReadAsync(response, CancellationToken.None).ConfigureAwait(false);
     Assert.Multiple(() =>
     {
       Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -54,7 +54,7 @@ public sealed class GatewayRoutesTests
       Assert.That(received.AcceptLanguage, Is.EqualTo("en-US"));
       Assert.That(received.Pagination, Is.EqualTo("""{"page": 2}"""));
       Assert.That(
-        response.Headers.GetValues("X-Pagination"), Is.EqualTo(new[] { AddressesApiStub.PaginationResponse }));
+        response.Headers.GetValues("X-Pagination"), Is.EqualTo([AddressesApiStub.PaginationResponse]));
     });
   }
 
@@ -67,7 +67,7 @@ public sealed class GatewayRoutesTests
       .PostAsync("/api/v1/addresses", content, CancellationToken.None)
       .ConfigureAwait(false);
 
-    var received = await ReadAsync(response).ConfigureAwait(false);
+    var received = await ReadAsync(response, CancellationToken.None).ConfigureAwait(false);
     Assert.Multiple(() =>
     {
       Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -118,7 +118,7 @@ public sealed class GatewayRoutesTests
       .GetChildren()
       .Select(endpoint => endpoint["Url"]);
 
-    Assert.That(endpoints, Is.EqualTo(new[] { "https://*:8443" }));
+    Assert.That(endpoints, Is.EqualTo(["https://*:8443"]));
   }
 
   [Test]
@@ -127,8 +127,9 @@ public sealed class GatewayRoutesTests
     Assert.That(_factory.Services.GetService<TracerProvider>(), Is.Not.Null);
   }
 
-  private static async Task<ReceivedRequest> ReadAsync(HttpResponseMessage response) =>
+  private static async Task<ReceivedRequest> ReadAsync(
+    HttpResponseMessage response, CancellationToken cancellationToken) =>
     (await response.Content
-      .ReadFromJsonAsync<ReceivedRequest>(CancellationToken.None)
+      .ReadFromJsonAsync<ReceivedRequest>(cancellationToken)
       .ConfigureAwait(false))!;
 }
