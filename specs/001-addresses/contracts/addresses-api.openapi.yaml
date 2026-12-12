@@ -248,7 +248,7 @@ paths:
         - $ref: '#/components/parameters/AcceptLanguage'
       responses:
         '200':
-          description: Dirección con los identificadores de su jerarquía
+          description: Dirección con los identificadores de su jerarquía y los nombres de sus calles, colonia y tipo de asentamiento
           content:
             application/json:
               schema:
@@ -260,10 +260,15 @@ paths:
                 municipality_id: 120
                 locality_id: 35
                 settlement_id: 1
+                settlement_name: Americana
                 settlement_type_id: 1
+                settlement_type_name: Colonia
                 street_id: 1
+                street_name: Av. Juárez
                 street_a_id: null
+                street_a_name: null
                 street_b_id: null
+                street_b_name: null
                 zip_code: '44160'
                 internal_number: 4B
                 external_number: '123'
@@ -314,14 +319,10 @@ components:
       name: X-Pagination
       in: header
       required: false
-      description: Página solicitada, en JSON. Por defecto, página 1 con 10 registros.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/PaginationRequest'
-          example:
-            page: 1
-            page_size: 10
+      description: "Página solicitada, en JSON: page (desde 1) y page_size (de 1 a 100). Ambos son opcionales; por defecto, página 1 con 10 registros."
+      schema:
+        type: string
+      example: '{"page":1,"page_size":10}'
   headers:
     Pagination:
       description: Datos de la página entregada, en JSON
@@ -373,18 +374,6 @@ components:
             status: 503
             detail: El servicio no está disponible en este momento. Intente más tarde.
   schemas:
-    PaginationRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          minimum: 1
-          default: 1
-        page_size:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 10
     PaginationResponse:
       type: object
       required: [page, page_size, total_count, total_pages]
@@ -495,10 +484,15 @@ components:
         - municipality_id
         - locality_id
         - settlement_id
+        - settlement_name
         - settlement_type_id
+        - settlement_type_name
         - street_id
+        - street_name
         - street_a_id
+        - street_a_name
         - street_b_id
+        - street_b_name
         - zip_code
         - internal_number
         - external_number
@@ -522,18 +516,28 @@ components:
         settlement_id:
           type: integer
           format: int64
+        settlement_name:
+          type: string
         settlement_type_id:
           type: integer
           format: int32
+        settlement_type_name:
+          type: [string, 'null']
         street_id:
           type: integer
           format: int64
+        street_name:
+          type: string
         street_a_id:
           type: [integer, 'null']
           format: int64
+        street_a_name:
+          type: [string, 'null']
         street_b_id:
           type: [integer, 'null']
           format: int64
+        street_b_name:
+          type: [string, 'null']
         zip_code:
           type: [string, 'null']
         internal_number:

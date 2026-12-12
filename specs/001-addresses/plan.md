@@ -18,7 +18,7 @@ Por ser la primera spec, también crea la base común de NetErp: la solución, `
 
 **Storage**: SQL Server 2025 existente, base `erp`, esquema `addresses`; sin migraciones
 
-**Testing**: NUnit 5, `WebApplicationFactory` y SQL Server desechable con Testcontainers
+**Testing**: NUnit 5, `WebApplicationFactory` y la base externa de pruebas `erp-test`
 
 **Target Platform**: contenedores Linux con Docker Compose; desarrollo en Windows con Visual Studio 2026
 
@@ -26,7 +26,7 @@ Por ser la primera spec, también crea la base común de NetErp: la solución, `
 
 **Performance Goals**: menos de 1 segundo en el 95 % de 20 llamadas por endpoint (SC-006)
 
-**Constraints**: sin cambios en las tablas; alta atómica; Api sin puertos publicados; mensajes traducibles; JSON en snake_case; las pruebas nunca cargan los secrets de usuario ([R15](research.md#r15-pruebas))
+**Constraints**: sin cambios en las tablas; alta atómica; Api sin puertos publicados; mensajes traducibles; JSON en snake_case; de los secrets de usuario, las pruebas solo leen `ConnectionStrings:AddressesTest` y el nombre de la base de `ConnectionStrings:Addresses`, para no usarla ([R15](research.md#r15-pruebas))
 
 **Scale/Scope**: 9 endpoints y 8 tablas; la mayor tiene 4,711 registros
 
@@ -43,7 +43,7 @@ No quedan puntos por aclarar.
 | III. Cero alcance fantasma | Cumple: el Gateway está en FR-027 y la telemetría, que llevan todas las specs en su Api, en FR-028 | Cumple. El idioma `en-US` existe solo para poder comprobar FR-024 |
 | IV. Verificable sin leer código | Cumple | Cumple: [quickstart.md](quickstart.md). La jerarquía incompleta se comprueba con datos de prueba, como acepta la spec |
 | V. Datos con respeto | Cumple: solo se piden los datos de la dirección | Cumple. Las direcciones no se escriben en los registros de telemetría |
-| VI. Secrets | Cumple: `ConnectionStrings:Addresses`, en los secrets que comparten Application y Api | Cumple. La spec muestra el formato sin usuario ni contraseña. El diseño agregó la contraseña del certificado del Gateway y se declaró en la spec |
+| VI. Secrets | Cumple: `ConnectionStrings:Addresses`, en los secrets que comparten Application y Api | Cumple. La spec muestra el formato sin usuario ni contraseña. El diseño agregó la contraseña del certificado del Gateway (`KerstelPassword`), que se genera al azar en cada equipo, y se declaró en la spec |
 
 **Resultado**: pasa. Las excepciones están justificadas.
 
@@ -79,11 +79,11 @@ docker-compose.yml
 New-EnvFile.ps1                  # Genera el .env a partir de los secrets de usuario
 
 config/
-├── gateway/https/               # Certificado exportado (fuera del repositorio)
 └── otel-collector/config.yaml
 
 src/
 ├── infrastructure/
+│   ├── config/certs/            # certificado.pfx del Gateway (fuera del repositorio)
 │   ├── Commons/
 │   │   ├── Mediator/
 │   │   ├── I18n/
@@ -94,31 +94,32 @@ src/
 │   │   └── Observability/
 │   ├── Gateway/
 │   └── Gateway.Test/
-└── Addresses/
-    ├── Addresses.Domain/
-    │   ├── Entities/
-    │   └── Repositories/
-    ├── Addresses.Application/
-    │   ├── Catalogs/            # Queries, manejadores, validadores y DTO de HU1 a HU7
-    │   ├── AddressManagement/   # Command de HU8 y query de HU9
-    │   └── Resources/           # AddressesMessages.resx y AddressesMessages.en-US.resx
-    ├── Addresses.Infrastructure/
-    │   ├── Persistence/         # AddressesDbContext y configuración de entidades
-    │   └── Repositories/
-    ├── Addresses.Api/
-    │   ├── Endpoints/           # Un archivo por historia
-    │   ├── Program.cs
-    │   └── Dockerfile
-    └── Addresses.Test/
-        ├── Unit/
-        └── Integration/         # Endpoints contra SQL Server desechable
+└── services/
+    └── Addresses/
+        ├── Addresses.Domain/
+        │   ├── Entities/
+        │   └── Repositories/
+        ├── Addresses.Application/
+        │   ├── Catalogs/            # Queries, manejadores, validadores y DTO de HU1 a HU7
+        │   ├── AddressManagement/   # Command de HU8 y query de HU9
+        │   └── Resources/           # AddressesMessages.resx y AddressesMessages.en-US.resx
+        ├── Addresses.Infrastructure/
+        │   ├── Persistence/         # AddressesDbContext y configuración de entidades
+        │   └── Repositories/
+        ├── Addresses.Api/
+        │   ├── Endpoints/           # Un archivo por historia
+        │   ├── Program.cs
+        │   └── Dockerfile
+        └── Addresses.Test/
+            ├── Unit/
+            └── Integration/         # Endpoints contra SQL Server desechable
 ```
 
-**Structure Decision**: la que define `CLAUDE.md`: un directorio por spec y los proyectos compartidos en `src/infrastructure` y el proyecto `docker-compose` en la raíz.
+**Structure Decision**: la que define `CLAUDE.md`: un directorio por spec en `src/services`, los proyectos compartidos en `src/infrastructure` y el proyecto `docker-compose` en la raíz. El detalle está en [R17](research.md#r17-estructura-de-directorios).
 
 **Referencias**: `Application` → `Domain`, `Commons`; `Infrastructure` → `Application`, `Commons`; `Api` → `Infrastructure`; `Gateway` → `Commons`; `Addresses.Test` → `Api`; `Gateway.Test` → `Gateway`.
 
-**Secrets**: `Addresses.Application` y `Addresses.Api` comparten el `UserSecretsId` `neterp-addresses` ([R16](research.md#r16-registro-de-servicios-en-commons)).
+**Secrets**: `Addresses.Application` y `Addresses.Api` comparten el `UserSecretsId` `neterp-addresses` ([R16](research.md#r16-registro-de-servicios-en-commons)). `Gateway` usa `neterp-gateway`, donde se guarda `KerstelPassword` ([R12](research.md#r12-gateway)).
 
 **Nombres que requieren cuidado**: `Address` no puede usarse como segmento de espacio de nombres, porque ocultaría a la entidad `Address`. Por eso el directorio se llama `AddressManagement`.
 
@@ -131,6 +132,7 @@ src/
 | 3. Catálogos | Estados, municipios, localidades, colonias, calles y, al final, tipos de asentamiento | HU2 a HU4, HU6, HU7 y HU5 |
 | 4. Direcciones | Alta y consulta | HU8, HU9 |
 | 5. Validación | [quickstart.md](quickstart.md) completo | Todas |
+| 6. Nombres en la consulta de una dirección (2026-12-11) | Nombres de calles, colonia y tipo de asentamiento en `GET /{id}`, en la misma consulta ([R8](research.md#r8-jerarquía-incompleta)). Sin cambios en las tablas, el alta, los paquetes ni los proyectos; la verificación de la constitución no cambia | HU9 |
 
 Cada historia sigue TDD: primero la prueba que falla. `Commons` no lleva pruebas propias, por decisión del responsable: lo comprueban las pruebas de los proyectos que lo usan ([R15](research.md#r15-pruebas)).
 
@@ -144,4 +146,4 @@ Cada historia sigue TDD: primero la prueba que falla. `Commons` no lleva pruebas
 | `Commons` con todos sus módulos desde la primera spec | Addresses usa cada uno: errores, idiomas, paginación, registro y telemetría | Ponerlos en Addresses obligaría a moverlos con la segunda spec |
 | Comparación con `OrdinalIgnoreCase` en el alta | FR-013 exige ignorar mayúsculas entre lo creado en la misma petición | `Ordinal`, la regla general, crearía calles duplicadas |
 | Transacción explícita en el alta ([R7](research.md#r7-alta-atómica)) | Decisión del responsable: un solo método hace todas las inserciones y la transacción queda visible en el código | Una única llamada a `SaveChangesAsync` ya sería atómica, pero de forma implícita |
-| Testcontainers en las pruebas | Los acentos, la intercalación y la atomicidad dependen de SQL Server | Un proveedor en memoria no los reproduce; la base real no debe alterarse |
+| Base de pruebas en SQL Server (`erp-test`) | Los acentos, la intercalación y la atomicidad dependen de SQL Server | Un proveedor en memoria no los reproduce; la base real no debe alterarse |

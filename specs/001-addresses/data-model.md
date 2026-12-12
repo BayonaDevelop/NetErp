@@ -114,7 +114,17 @@ La entidad conserva el nombre de la tabla; el contrato público usa `state` (`/a
 
 ## Modelo de lectura
 
-`AddressHierarchy` (Domain): resultado de la consulta con uniones externas (R8). Contiene la `Address` y los identificadores de cada nivel como opcionales; un nivel nulo indica datos inconsistentes.
+`AddressHierarchy` (Domain): resultado de la consulta con uniones externas (R8). Contiene la `Address`, los identificadores de cada nivel y estos nombres, todos opcionales:
+
+| Propiedad | Campo de la respuesta | Origen | Nulo indica |
+| :--- | :--- | :--- | :--- |
+| `StreetName` | `street_name` | `Street.Name` de `Address.StreetId` | Datos inconsistentes |
+| `StreetAName` | `street_a_name` | `Street.Name` de `Address.StreetAId` | Sin calle A, o calle A inexistente; no se revisa (FR-021) |
+| `StreetBName` | `street_b_name` | `Street.Name` de `Address.StreetBId` | Sin calle B, o calle B inexistente; no se revisa (FR-021) |
+| `SettlementName` | `settlement_name` | `Settlement.Name` de la calle principal | Datos inconsistentes |
+| `SettlementTypeName` | `settlement_type_name` | `SettlementType.Name` de esa colonia | Que el tipo no existe; no se revisa (FR-021) |
+
+Un identificador de nivel nulo también indica datos inconsistentes (FR-021).
 
 ## Interfaces de Domain
 
@@ -131,7 +141,7 @@ La entidad conserva el nombre de la tabla; el contrato público usa `state` (`/a
 | :--- | :--- | :--- |
 | `page` | Entero ≥ 1; por defecto 1 | FR-003 |
 | `page_size` | Entero de 1 a 100; por defecto 10 | FR-003 |
-| Identificador padre | Obligatorio y numérico (`int` para el país, `long` para los demás) | FR-007 |
+| Identificador padre | Obligatorio, numérico y dentro del rango de su tipo (`int` para el país, `long` para los demás) | FR-007 |
 | `name` | Opcional; sin espacios en los extremos; vacío equivale a no enviarlo | FR-006 |
 
 ### Alta

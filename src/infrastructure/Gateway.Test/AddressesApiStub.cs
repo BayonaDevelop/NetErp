@@ -20,13 +20,13 @@ internal sealed class AddressesApiStub : IAsyncDisposable
 
   public string Address => _app.Urls.Single();
 
-  public static async Task<AddressesApiStub> StartAsync()
+  public static async Task<AddressesApiStub> StartAsync(CancellationToken cancellationToken)
   {
     var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
     builder.WebHost.UseKestrelCore().UseUrls("http://127.0.0.1:0");
     var app = builder.Build();
-    app.Run(EchoAsync);
-    await app.StartAsync(CancellationToken.None).ConfigureAwait(false);
+    app.Run(async context => await EchoAsync(context, context.RequestAborted).ConfigureAwait(false));
+    await app.StartAsync(cancellationToken).ConfigureAwait(false);
     return new AddressesApiStub(app);
   }
 
@@ -35,11 +35,11 @@ internal sealed class AddressesApiStub : IAsyncDisposable
     await _app.DisposeAsync().ConfigureAwait(false);
   }
 
-  private static async Task EchoAsync(HttpContext context)
+  private static async Task EchoAsync(HttpContext context, CancellationToken cancellationToken)
   {
     var request = context.Request;
     using var reader = new StreamReader(request.Body);
-    var body = await reader.ReadToEndAsync(context.RequestAborted).ConfigureAwait(false);
+    var body = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
     context.Response.StatusCode = HttpMethods.IsPost(request.Method)
       ? StatusCodes.Status201Created
       : StatusCodes.Status200OK;
@@ -48,13 +48,10 @@ internal sealed class AddressesApiStub : IAsyncDisposable
     await context.Response.WriteAsJsonAsync(
       new ReceivedRequest(
         request.Method,
-        request.Path + request.QueryString,
+        $"{request.Path}{request.QueryString}",
         request.Headers.AcceptLanguage.ToString(),
         request.Headers["X-Pagination"].ToString(),
         body),
-      context.RequestAborted).ConfigureAwait(false);
+      cancellationToken).ConfigureAwait(false);
   }
 }
-
-internal sealed record ReceivedRequest(
-  string Method, string PathAndQuery, string AcceptLanguage, string Pagination, string Body);

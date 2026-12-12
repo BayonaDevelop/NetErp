@@ -16,15 +16,22 @@ function Get-UserSecret {
   return $line.Substring($prefix.Length)
 }
 
+# Dentro de un contenedor, 127.0.0.1 es el propio contenedor: se usa host.docker.internal.
+function ConvertTo-ContainerConnection {
+  param([string] $ConnectionString)
+
+  return $ConnectionString -replace '(?i)((?:Data Source|Server)\s*=\s*(?:tcp:)?)(?:127\.0\.0\.1|localhost)(?=[,;\\]|$)', '${1}host.docker.internal'
+}
+
 function ConvertTo-EnvLine {
   param([string] $Name, [string] $Value)
 
-  return "$Name='" + $Value.Replace("'", "\'") + "'"
+  return "$Name='$($Value.Replace("'", "\'"))'"
 }
 
 $lines = @(
-  ConvertTo-EnvLine 'ADDRESSES_CONNECTION_STRING' (Get-UserSecret 'neterp-addresses' 'ConnectionStrings:AddressesContainer')
-  ConvertTo-EnvLine 'GATEWAY_CERTIFICATE_PASSWORD' (Get-UserSecret 'neterp-gateway' 'Kestrel:Certificates:Default:Password')
+  ConvertTo-EnvLine 'ADDRESSES_CONNECTION_STRING' (ConvertTo-ContainerConnection (Get-UserSecret 'neterp-addresses' 'ConnectionStrings:Addresses'))
+  ConvertTo-EnvLine 'GATEWAY_CERTIFICATE_PASSWORD' (Get-UserSecret 'neterp-gateway' 'KerstelPassword')
 )
 
 $path = Join-Path $PSScriptRoot '.env'

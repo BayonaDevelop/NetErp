@@ -34,7 +34,6 @@ Solo se leyó la base (metadatos y conteos); no se modificó nada.
 | Scalar.AspNetCore | 3.5.0 | Gateway |
 | NUnit / NUnit3TestAdapter / Microsoft.NET.Test.Sdk | 5.0.0 / 6.4.0 / 18.13.0 | Pruebas |
 | Microsoft.AspNetCore.Mvc.Testing | 11.0.1 | Pruebas |
-| Testcontainers.MsSql | 4.17.0 | Addresses.Test |
 
 Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.microsoft.com/dotnet/aspnet:11.0`, `mcr.microsoft.com/mssql/server:2025-latest` (solo pruebas) y `otel/opentelemetry-collector:0.166.0`.
 
@@ -62,6 +61,7 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 - El orden es por nombre y después por identificador. Sin ese desempate, los nombres repetidos podrían saltarse o duplicarse entre páginas (SC-003).
 - Si la página pedida está fuera del total, se devuelve la lista vacía sin consultar los registros; así también se evita un desbordamiento con páginas muy grandes.
+- En OpenAPI, el encabezado de la petición se documenta como texto con un ejemplo JSON, no como `content: application/json`. Con esta última forma Scalar 3.5.0 envía `page,1,page_size,10` en lugar del JSON, y el API lo rechaza.
 
 ## R4. Filtro por nombre sin acentos
 
@@ -85,7 +85,7 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 **Decision**: SQL filtra por calle principal, A, B, código postal y números; la comparación final, que incluye las indicaciones, se hace en memoria con `string.Compare(..., StringComparison.Ordinal)`. Nulo y vacío se tratan igual.
 
-**Rationale**: SQL ignora mayúsculas, así que "4b" coincidiría con "4B" y se devolvería una dirección distinta de la enviada, lo que incumple SC-005. "Idéntica" se interpreta de forma exacta.
+**Rationale**: SQL ignora mayúsculas, así que "4b" coincidiría con "4B" y se devolvería una dirección distinta de la enviada, lo que incumple SC-005. FR-017 pide distinguir mayúsculas y acentos.
 
 **Alternatives considered**: comparar todo en SQL con intercalación binaria; es menos legible y no aporta nada con tan pocos candidatos por calle.
 
@@ -104,13 +104,15 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 ## R8. Jerarquía incompleta
 
-**Decision**: obtener la dirección y sus niveles en una sola consulta con uniones externas (`LeftJoin` de LINQ). Si la dirección existe y falta algún nivel, se lanza `InconsistentDataException` (500).
+**Decision**: obtener la dirección y sus niveles en una sola consulta con uniones externas (`LeftJoin` de LINQ). La misma consulta obtiene los nombres de la calle principal, la colonia, el tipo de asentamiento y las calles A y B; si no existen el tipo o una calle A o B, su nombre queda nulo y no es un error. Si la dirección existe y falta algún nivel, se lanza `InconsistentDataException` (500).
 
-**Rationale**: con las propiedades de navegación, EF Core usa uniones internas para las relaciones obligatorias; una dirección con un nivel faltante no aparecería y se respondería 404 en vez del error de FR-021.
+**Rationale**: con las propiedades de navegación, EF Core usa uniones internas para las relaciones obligatorias; una dirección con un nivel faltante no aparecería y se respondería 404 en vez del error de FR-021. Las calles A y B son relaciones opcionales, así que su nombre se lee con la propiedad de navegación, que ya produce una unión externa.
+
+**Alternatives considered**: que quien llama pida los nombres a los catálogos; obliga a varias peticiones y los catálogos no buscan por identificador.
 
 ## R9. Validación
 
-**Decision**: `ValidationFilter<T>` ejecuta FluentValidation en el endpoint. Los identificadores padre se reciben como texto y se validan como número. La existencia de la localidad y del tipo de asentamiento se comprueba con reglas asíncronas que usan consultas del Mediator.
+**Decision**: `ValidationFilter<T>` ejecuta FluentValidation en el endpoint. Los identificadores padre se reciben como texto y se valida que sean un número dentro del rango de su tipo (`int` para el país, `long` para los demás). La existencia de la localidad y del tipo de asentamiento se comprueba con reglas asíncronas que usan consultas del Mediator.
 
 **Rationale**:
 
@@ -146,7 +148,9 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 **Rationale**: es la configuración mínima de YARP; una spec nueva solo agrega rutas. El Api no publica puertos en Docker Compose, lo que cumple SC-008.
 
-**Certificado**: se exporta el de desarrollo a `config/gateway/https/gateway.pfx`, que `.gitignore` ya excluye (`*.pfx`). Su contraseña es un secret nuevo y quedó declarada en la spec. Docker Compose monta `config/gateway/https` en `/https`, en solo lectura, y define `Kestrel__Certificates__Default__Path=/https/gateway.pfx`.
+**Certificado**: se exporta el de desarrollo a `src/infrastructure/config/certs/certificado.pfx`, como pide `CLAUDE.md`; `.gitignore` ya lo excluye (`*.pfx`). Es una excepción a la regla general de `config/[nombre del contenedor]`. Su contraseña es el secret `KerstelPassword` del proyecto Gateway: 32 bytes aleatorios en base64, generados en cada equipo. Si se genera otra, hay que exportar de nuevo el certificado, porque el archivo anterior ya no se puede abrir con ella. Docker Compose monta `src/infrastructure/config/certs` en `/https`, en solo lectura, y define `Kestrel__Certificates__Default__Path=/https/certificado.pfx`.
+
+**Contraseña en el contenedor**: Kestrel no lee la clave `KerstelPassword`. `New-EnvFile.ps1` la copia al `.env` y Docker Compose la entrega como `Kestrel__Certificates__Default__Password`, sin código adicional en el Gateway.
 
 **OpenAPI**: el documento declara `/` como servidor, para que las pruebas desde la documentación pasen por el Gateway.
 
@@ -154,9 +158,9 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 **Decision**: proyecto `docker-compose.dcproj` en la raíz del repositorio, con los contenedores `otel-collector`, `addresses-api` y `gateway`. El script `New-EnvFile.ps1` genera el `.env` a partir de los secrets de usuario.
 
-**Rationale**: la spec pide generar el `.env` desde el secret `ConnectionStrings:AddressesContainer`. `.gitignore` ya excluye `*.env`. Los valores van entre comillas simples para que Compose no interprete el signo `$`.
+**Rationale**: el `.env` se genera desde el secret `ConnectionStrings:Addresses`, cambiando `127.0.0.1` o `localhost` por `host.docker.internal`; así no hace falta un secret aparte con la dirección vista desde el contenedor. Docker Compose no crea ningún contenedor de SQL Server. `.gitignore` ya excluye `*.env`. Los valores van entre comillas simples para que Compose no interprete el signo `$`.
 
-**Riesgo**: es posible que `dotnet build` no pueda cargar el `.dcproj` fuera de Visual Studio. Si ocurre, en la línea de comandos se compilan los proyectos de prueba, que arrastran a los demás.
+**Compilación del `.dcproj`**: comprobada. `dotnet build NetErp.slnx` termina sin errores desde la línea de comandos con `docker-compose.dcproj` registrado en la solución.
 
 ## R14. Telemetría
 
@@ -168,9 +172,9 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 ## R15. Pruebas
 
-**Decision**: NUnit. Las reglas sin base de datos se prueban de forma unitaria. Los endpoints se prueban con `WebApplicationFactory` contra SQL Server en un contenedor (Testcontainers), con datos propios.
+**Decision**: NUnit. Las reglas sin base de datos se prueban de forma unitaria. Los endpoints se prueban con `WebApplicationFactory` contra la base externa `erp-test` (secret `ConnectionStrings:AddressesTest`), con datos propios. El `[SetUpFixture]` crea el esquema y las tablas al empezar y los borra al terminar. Antes de tocar la base comprueba que su nombre termine en `-test`, que no sea la de `ConnectionStrings:Addresses` y que use la intercalación `SQL_Latin1_General_CP1_CI_AS` (decisión del responsable, 2026-12-11).
 
-**Rationale**: los acentos, la intercalación, `LeftJoin` y la atomicidad dependen de SQL Server; un proveedor en memoria no los reproduce. Un contenedor desechable permite crear jerarquías incompletas sin tocar la base real, como pide la spec.
+**Rationale**: los acentos, la intercalación, `LeftJoin` y la atomicidad dependen de SQL Server; un proveedor en memoria no los reproduce. Una base exclusiva permite crear jerarquías incompletas sin tocar la base real, como pide la spec.
 
 **Commons**: no tiene proyecto ni pruebas propias, por decisión del responsable. Cada módulo lo comprueban las pruebas de los proyectos que lo usan:
 
@@ -184,9 +188,9 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 **Falla a mitad del alta**: se provoca con una restricción `CHECK` en la tabla `Addresses` de la base de pruebas. No se usa un trigger porque EF Core no puede insertar en tablas con triggers sin configurarlo, y la prueba fallaría por ese motivo.
 
-**Aislamiento de la base real**: `AddressesApiFactory` arranca el Api en el entorno `Testing` y entrega la cadena del contenedor con `UseSetting`. `WebApplicationFactory` usa `Development` por defecto, y en ese entorno se cargan los secrets de usuario, que apuntan a `erp`: un error de configuración haría que las pruebas escribieran en ella. `UseSetting` hace falta además porque el valor se lee mientras se registran los servicios, antes de que se aplique `ConfigureAppConfiguration`.
+**Aislamiento de la base real**: `AddressesApiFactory` arranca el Api en el entorno `Testing` y entrega la cadena de `erp-test` con `UseSetting`. `WebApplicationFactory` usa `Development` por defecto, y en ese entorno se cargan los secrets de usuario, que apuntan a `erp`: un error de configuración haría que las pruebas escribieran en ella. `UseSetting` hace falta además porque el valor se lee mientras se registran los servicios, antes de que se aplique `ConfigureAppConfiguration`.
 
-**Alternatives considered**: proveedor en memoria o SQLite (comportamiento distinto); la base `erp` (alteraría datos reales).
+**Alternatives considered**: proveedor en memoria o SQLite (comportamiento distinto); la base `erp` (alteraría datos reales); SQL Server en un contenedor con Testcontainers (usado hasta el 2026-12-11; el responsable prefirió una base externa).
 
 ## R16. Registro de servicios en Commons
 
@@ -198,3 +202,23 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 **Rationale**: `CLAUDE.md` define ambos como compartidos. Validar ahí la cadena de conexión hace que todo servicio falle al arrancar si falta o está vacía (FR-026).
 
 **Secrets**: `Addresses.Application` y `Addresses.Api` usan el mismo `UserSecretsId`: `neterp-addresses`. `CLAUDE.md` ubica la cadena en los secrets de Application, pero .NET solo carga automáticamente los del proyecto que arranca (Api).
+
+## R17. Estructura de directorios
+
+**Decision**: los proyectos de la spec van en `src/services/Addresses/` y los compartidos, en `src/infrastructure/`. La solución usa las mismas carpetas (`/src/services/Addresses/` y `/src/infrastructure/`).
+
+**Rationale**: es la regla de `CLAUDE.md`. La ubicación no cambia los nombres de los proyectos, los espacios de nombres, las rutas del API ni los secrets.
+
+**Qué depende de la ubicación**:
+
+| Archivo | Valor |
+| :--- | :--- |
+| Referencia a `Commons` en `Addresses.Application` y `Addresses.Infrastructure` | `..\..\..\infrastructure\Commons\Commons.csproj` |
+| `dockerfile` de `addresses-api` en `docker-compose.yml` | `src/services/Addresses/Addresses.Api/Dockerfile` |
+| `dotnet publish` en el Dockerfile del Api | `src/services/Addresses/Addresses.Api/Addresses.Api.csproj` |
+
+El contexto de compilación de Docker es la raíz del repositorio, porque el Api necesita `Commons`.
+
+**Comprobación**: la implementación anterior (commit `5742542`), movida a esta estructura en una copia temporal, compiló y pasó sus 173 pruebas (159 de Addresses y 14 del Gateway).
+
+**Alternatives considered**: `src/Addresses/`, la ubicación anterior; `CLAUDE.md` ya no la admite.

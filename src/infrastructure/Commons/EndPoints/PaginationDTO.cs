@@ -47,7 +47,7 @@ public sealed record PaginationDTO
   {
     using var document = ParseObject(header, localizer);
     var defaults = new PaginationDTO();
-    var failures = new List<ValidationFailure>();
+    List<ValidationFailure> failures = [];
     var pagination = new PaginationDTO
     {
       Page = ReadInteger(PagePropertyName, nameof(Page), defaults.Page),

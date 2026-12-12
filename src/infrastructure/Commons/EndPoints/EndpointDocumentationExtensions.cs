@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Commons.I18n;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Json;
@@ -13,6 +12,7 @@ namespace Commons.EndPoints;
 public static class EndpointDocumentationExtensions
 {
   private const string JsonContentType = "application/json";
+  private static readonly string[] PaginationProperties = ["page", "page_size", "total_count", "total_pages"];
 
   public static RouteHandlerBuilder WithPaginationDocumentation(this RouteHandlerBuilder builder) =>
     builder.AddOpenApiOperationTransformer((operation, context, _) =>
@@ -24,19 +24,8 @@ public static class EndpointDocumentationExtensions
         Name = PaginationDTO.HeaderName,
         In = ParameterLocation.Header,
         Description = localizer[CommonMessages.PaginationRequestDescription],
-        Content = CreateContent(
-          new Dictionary<string, IOpenApiSchema>
-          {
-            ["page"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Default = 1 },
-            ["page_size"] = new OpenApiSchema
-            {
-              Type = JsonSchemaType.Integer,
-              Minimum = "1",
-              Maximum = PaginationValidator.MaximumPageSize.ToString(),
-              Default = 10
-            }
-          },
-          new PaginationDTO())
+        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+        Example = JsonSerializer.Serialize(new PaginationDTO())
       });
 
       var response = (OpenApiResponse)operation.Responses!["200"];
@@ -46,10 +35,19 @@ public static class EndpointDocumentationExtensions
         {
           Required = true,
           Description = localizer[CommonMessages.PaginationResponseDescription],
-          Content = CreateContent(
-            new[] { "page", "page_size", "total_count", "total_pages" }.ToDictionary(
-              name => name, IOpenApiSchema (_) => new OpenApiSchema { Type = JsonSchemaType.Integer }),
-            new PaginationDTO().WithTotal(57))
+          Content = new Dictionary<string, IOpenApiMediaType>
+          {
+            [JsonContentType] = new OpenApiMediaType
+            {
+              Schema = new OpenApiSchema
+              {
+                Type = JsonSchemaType.Object,
+                Properties = PaginationProperties.ToDictionary(
+                  name => name, IOpenApiSchema (_) => new OpenApiSchema { Type = JsonSchemaType.Integer })
+              },
+              Example = JsonSerializer.SerializeToNode(new PaginationDTO().WithTotal(57))
+            }
+          }
         }
       };
       return Task.CompletedTask;
@@ -90,15 +88,4 @@ public static class EndpointDocumentationExtensions
       .Value.SerializerOptions;
     ((OpenApiMediaType)content[JsonContentType]).Example = JsonSerializer.SerializeToNode(example, options);
   }
-
-  private static Dictionary<string, IOpenApiMediaType> CreateContent(
-    IDictionary<string, IOpenApiSchema> properties, PaginationDTO example) =>
-    new()
-    {
-      [JsonContentType] = new OpenApiMediaType
-      {
-        Schema = new OpenApiSchema { Type = JsonSchemaType.Object, Properties = properties },
-        Example = JsonNode.Parse(JsonSerializer.Serialize(example))
-      }
-    };
 }

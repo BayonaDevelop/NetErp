@@ -31,7 +31,7 @@ La versión va en el segmento `/v` de la ruta. Una versión nueva de un servicio
 
 `addresses-api` y `gateway` envían su telemetría a `http://otel-collector:4317` mediante la variable `Observability__OtlpEndpoint`.
 
-`gateway` recibe el certificado con el directorio `config/gateway/https` montado en `/https`, en solo lectura, y la variable `Kestrel__Certificates__Default__Path=/https/gateway.pfx`.
+`gateway` recibe el certificado con el directorio `src/infrastructure/config/certs` montado en `/https`, en solo lectura, y las variables `Kestrel__Certificates__Default__Path=/https/certificado.pfx` y `Kestrel__Certificates__Default__Password`, cuyo valor sale del secret `KerstelPassword`.
 
 ## Cómo agrega su servicio una spec nueva
 

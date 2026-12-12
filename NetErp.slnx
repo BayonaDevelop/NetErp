@@ -5,12 +5,13 @@
     <Project Path="src/infrastructure/Gateway/Gateway.csproj" />
     <Project Path="src/infrastructure/Gateway.Test/Gateway.Test.csproj" />
   </Folder>
-  <Folder Name="/src/Addresses/">
-    <Project Path="src/Addresses/Addresses.Api/Addresses.Api.csproj" />
-    <Project Path="src/Addresses/Addresses.Application/Addresses.Application.csproj" />
-    <Project Path="src/Addresses/Addresses.Domain/Addresses.Domain.csproj" />
-    <Project Path="src/Addresses/Addresses.Infrastructure/Addresses.Infrastructure.csproj" />
-    <Project Path="src/Addresses/Addresses.Test/Addresses.Test.csproj" />
+  <Folder Name="/src/services/" />
+  <Folder Name="/src/services/Addresses/">
+    <Project Path="src/services/Addresses/Addresses.Api/Addresses.Api.csproj" />
+    <Project Path="src/services/Addresses/Addresses.Application/Addresses.Application.csproj" />
+    <Project Path="src/services/Addresses/Addresses.Domain/Addresses.Domain.csproj" />
+    <Project Path="src/services/Addresses/Addresses.Infrastructure/Addresses.Infrastructure.csproj" />
+    <Project Path="src/services/Addresses/Addresses.Test/Addresses.Test.csproj" />
   </Folder>
   <Project Path="docker-compose.dcproj">
     <Build />

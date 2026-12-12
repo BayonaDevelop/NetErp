@@ -32,6 +32,10 @@
 - Q: ¿El alta debe permitir enviar también la calle de referencia B? → A: Sí, opcional y con las mismas reglas que la calle A; cada una se puede enviar sin la otra.
 - Q: ¿El tipo de asentamiento se envía en el alta por identificador o por nombre? → A: Por identificador, obtenido en HU5.
 
+### Session 2026-12-11
+
+- Q: ¿Qué nombres debe incluir la consulta de una dirección, además de los identificadores? → A: El de la calle principal, los de las calles de referencia A y B (vacíos si no tiene), el de la colonia y el del tipo de asentamiento.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Los usuarios de esta API son otros servicios de NetErp y una interfaz gráfica que queda fuera del alcance. Las consultas siguen la jerarquía geográfica: país → estado → municipio → localidad → colonia → calle → dirección. En este documento, "HU1" a "HU9" equivalen a "User Story 1" a "User Story 9".
@@ -187,7 +191,7 @@ Como usuario del API, quiero guardar una dirección con código postal, número 
 
 ### User Story 9 - Obtener una dirección (Priority: P1)
 
-Como usuario del API, quiero obtener una dirección por su identificador para usarla en otros servicios, y recibir los identificadores de la dirección, país, estado, municipio, localidad, colonia, tipo de asentamiento, calle principal y calles de referencia A y B (vacíos si no tiene), además del código postal, número interior, número exterior e indicaciones.
+Como usuario del API, quiero obtener una dirección por su identificador para usarla en otros servicios, y recibir los identificadores de la dirección, país, estado, municipio, localidad, colonia, tipo de asentamiento, calle principal y calles de referencia A y B (vacíos si no tiene), los nombres de la colonia, del tipo de asentamiento, de la calle principal y de las calles de referencia A y B (vacíos si no tiene), además del código postal, número interior, número exterior e indicaciones.
 
 **Why this priority**: Permite a los demás servicios usar las direcciones guardadas; completa el ciclo alta → consulta.
 
@@ -195,9 +199,9 @@ Como usuario del API, quiero obtener una dirección por su identificador para us
 
 **Acceptance Scenarios**:
 
-1. **(CA16)** **Given** existe la dirección D guardada sobre la calle S, **When** se consulta D por su identificador, **Then** se reciben todos los campos indicados, con los identificadores de la colonia, el tipo de asentamiento, la localidad, el municipio, el estado y el país a los que pertenece la calle S.
+1. **(CA16)** **Given** existe la dirección D guardada sobre la calle S, **When** se consulta D por su identificador, **Then** se reciben todos los campos indicados, con los identificadores de la colonia, el tipo de asentamiento, la localidad, el municipio, el estado y el país a los que pertenece la calle S, y los nombres de la calle S, su colonia y su tipo de asentamiento.
 2. **Given** no existe una dirección con el identificador enviado, **When** se consulta, **Then** se recibe "no encontrado" con un mensaje traducible.
-3. **Given** existe una dirección guardada con calle de referencia A y sin calle B, **When** se consulta, **Then** se recibe el identificador de la calle A y el de la calle B vacío.
+3. **Given** existe una dirección guardada con calle de referencia A y sin calle B, **When** se consulta, **Then** se reciben el identificador y el nombre de la calle A, y los de la calle B vacíos.
 4. **Given** existe la dirección D pero a la jerarquía de su calle principal le falta un nivel, **When** se consulta D, **Then** se recibe un error del servidor por datos inconsistentes con un mensaje traducible genérico.
 
 ---
@@ -209,7 +213,7 @@ Como usuario del API, quiero obtener una dirección por su identificador para us
 - Número de página menor que 1 o no numérico: error de validación.
 - Tamaño de página menor que 1, mayor que 100 o no numérico: error de validación.
 - Número de página mayor que las existentes: lista vacía con el total real.
-- Identificador del nivel padre ausente o no numérico: error de validación.
+- Identificador del nivel padre ausente, no numérico o demasiado grande para ser un identificador: error de validación.
 - Identificador del nivel padre que no existe: lista vacía con total 0.
 - Texto de búsqueda vacío o solo con espacios: equivale a no enviar filtro.
 - Texto de búsqueda sin acento ("Mexico"): encuentra también los nombres con acento ("México"), y al revés.
@@ -237,6 +241,8 @@ Como usuario del API, quiero obtener una dirección por su identificador para us
 **Consulta de una dirección**
 
 - Identificador no numérico: se rechaza como petición mal formada, con un mensaje traducible.
+- Calle de referencia A o B asignada que no existe en la tabla de calles: se devuelve su identificador con el nombre vacío.
+- Tipo de asentamiento de la colonia que no existe en su tabla: se devuelve su identificador con el nombre vacío.
 
 **Disponibilidad**
 
@@ -255,7 +261,7 @@ Como usuario del API, quiero obtener una dirección por su identificador para us
 - **FR-004**: Las consultas paginadas MUST informar la página, el tamaño de página, el total de registros que cumplen el filtro y el total de páginas.
 - **FR-005**: La consulta de tipos de asentamiento MUST devolver todos los resultados sin paginar.
 - **FR-006**: Todas las consultas de lista MUST aceptar un filtro opcional por parte del nombre, sin distinguir mayúsculas de minúsculas ni letras con y sin acento (la "ñ" sí se distingue de la "n"), y ordenar por nombre.
-- **FR-007**: Las consultas de estados, municipios, localidades, colonias y calles MUST exigir el identificador de su nivel padre (país, estado, municipio, localidad y colonia, respectivamente) y rechazar la petición si falta o no es numérico.
+- **FR-007**: Las consultas de estados, municipios, localidades, colonias y calles MUST exigir el identificador de su nivel padre (país, estado, municipio, localidad y colonia, respectivamente) y rechazar la petición si falta, no es numérico o es demasiado grande para ser un identificador.
 - **FR-008**: Cada resultado MUST contener: país → identificador, nombre y bandera; estado → identificador, nombre y escudo de armas; municipio, localidad, tipo de asentamiento, colonia y calle → identificador y nombre.
 
 **Alta de direcciones**
@@ -268,14 +274,14 @@ Como usuario del API, quiero obtener una dirección por su identificador para us
 - **FR-014**: El sistema MUST buscar la colonia de la calle principal por nombre, localidad y código postal de la dirección (un código postal vacío solo coincide con una colonia sin código postal), y la de las calles A y B solo por nombre y localidad (si hay varias, la de identificador menor). Si no existe, MUST crearla con el nombre, la localidad y el tipo de asentamiento enviados, sin código de colonia, y con el código postal de la dirección solo si es la de la calle principal.
 - **FR-015**: Una calle MUST ser única por la combinación de su nombre y el identificador de su colonia (`SettlementId`). El sistema MUST buscar cada calle por esa combinación y, si no existe, crearla en esa colonia.
 - **FR-016**: El alta MUST ser atómica: colonias, calles y dirección se guardan completas o no se guarda nada.
-- **FR-017**: Antes de guardar, el sistema MUST buscar una dirección idéntica: misma calle principal, calle A, calle B, código postal, número interior, número exterior e indicaciones, comparados sin los espacios al inicio y al final; un dato vacío solo coincide con otro vacío. Si existe, MUST devolver su identificador sin crear otra, con una respuesta de éxito distinta de la de creación.
+- **FR-017**: Antes de guardar, el sistema MUST buscar una dirección idéntica: misma calle principal, calle A, calle B, código postal, número interior, número exterior e indicaciones, comparados sin los espacios al inicio y al final; un dato vacío solo coincide con otro vacío, y las mayúsculas y los acentos sí se distinguen ("4b" y "4B" son distintos). Si existe, MUST devolver su identificador sin crear otra, con una respuesta de éxito distinta de la de creación.
 - **FR-018**: Al guardar una dirección válida, el sistema MUST devolver el identificador asignado.
 
 **Consulta de una dirección**
 
-- **FR-019**: La consulta MUST devolver los campos listados en HU9, incluidos los identificadores de las calles de referencia A y B (vacíos si no tiene), y obtener los identificadores geográficos y el tipo de asentamiento a partir de la calle principal.
+- **FR-019**: La consulta MUST devolver los campos listados en HU9, incluidos los identificadores y los nombres de las calles de referencia A y B (vacíos si no tiene), y obtener los identificadores geográficos, la colonia y el tipo de asentamiento, con sus nombres, a partir de la calle principal.
 - **FR-020**: La consulta de una dirección inexistente MUST responder "no encontrado".
-- **FR-021**: Si falta la calle, colonia, localidad, municipio, estado o país de la jerarquía, la consulta MUST responder un error del servidor por datos inconsistentes, con un mensaje genérico que no indica qué nivel falta. El tipo de asentamiento se toma de la colonia y no se revisa aparte.
+- **FR-021**: Si falta la calle, colonia, localidad, municipio, estado o país de la jerarquía, la consulta MUST responder un error del servidor por datos inconsistentes, con un mensaje genérico que no indica qué nivel falta. El tipo de asentamiento y las calles de referencia A y B no se revisan aparte.
 
 **Generales**
 
@@ -296,8 +302,9 @@ Como usuario del API, quiero obtener una dirección por su identificador para us
     Data Source=127.0.0.1;Initial Catalog=erp;Persist Security Info=True;User ID=<usuario>;Password=<contraseña>;Pooling=True;MultipleActiveResultSets=True;Encrypt=False;TrustServerCertificate=True;
     ```
 
-  - **En contenedores**: la variable `ConnectionStrings__Addresses` se carga desde un archivo `.env` (fuera del repositorio), generado a partir del secret `ConnectionStrings:AddressesContainer` del mismo proyecto. Apunta a la misma instancia mediante `host.docker.internal`, porque dentro del contenedor `127.0.0.1` es el propio contenedor.
-- **Contraseña del certificado HTTPS del Gateway**: se lee de la clave `Kestrel:Certificates:Default:Password`, guardada en los secrets del proyecto Gateway y, en contenedores, en el mismo archivo `.env`. El archivo del certificado tampoco se guarda en el repositorio.
+  - **En contenedores**: la variable `ConnectionStrings__Addresses` se carga desde un archivo `.env` (fuera del repositorio), generado a partir del secret `ConnectionStrings:Addresses` del mismo proyecto, cambiando `127.0.0.1` por `host.docker.internal`, porque dentro del contenedor `127.0.0.1` es el propio contenedor.
+  - **Pruebas automáticas**: el secret `ConnectionStrings:AddressesTest`, del mismo proyecto, apunta a la base `erp-test` del mismo servidor, exclusiva para las pruebas, que crea el responsable del proyecto. Las pruebas borran y crean sus tablas, así que nunca debe apuntar a `erp`.
+- **Contraseña del certificado HTTPS del Gateway**: es un valor aleatorio en base64, generado en cada equipo, que se guarda en la clave `KerstelPassword` de los secrets del proyecto Gateway y, en contenedores, se carga desde el mismo archivo `.env`. El archivo del certificado tampoco se guarda en el repositorio.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -320,7 +327,7 @@ La estructura exacta de las tablas existentes está en el [Anexo A](#anexo-a-est
 - **SC-002**: Una persona que no conoce el API llega de un país conocido a una calle concreta, por los 6 niveles, en menos de 2 minutos usando solo la documentación.
 - **SC-003**: El 100 % de las páginas contiene como máximo el tamaño de página pedido (10 si no se indica), y la suma de los elementos de todas las páginas coincide con el total informado.
 - **SC-004**: El 100 % de las direcciones inválidas probadas se rechaza sin quedar guardada, con un mensaje por cada campo inválido.
-- **SC-005**: En el 100 % de los casos probados, una dirección guardada y consultada después devuelve los valores enviados en los campos de HU9 y los identificadores geográficos correctos.
+- **SC-005**: En el 100 % de los casos probados, una dirección guardada y consultada después devuelve los valores enviados en los campos de HU9, con los identificadores geográficos y los nombres de calles, colonia y tipo de asentamiento correctos.
 - **SC-006**: Las consultas y el alta responden en menos de 1 segundo en el 95 % de los casos con los datos reales del proyecto, medido con 20 llamadas por endpoint.
 - **SC-007**: Los mensajes de error se muestran en español de México cuando no se pide otro idioma.
 - **SC-008**: El 100 % de los intentos de llamar a los endpoints sin pasar por el Gateway falla.
@@ -337,6 +344,7 @@ La estructura exacta de las tablas existentes está en el [Anexo A](#anexo-a-est
 
 **Comportamiento**
 
+- Los nombres que devuelve la consulta de una dirección son los guardados en los catálogos: si la colonia ya existía con otro tipo de asentamiento, se recibe el suyo, no el enviado en el alta.
 - El caso de jerarquía incompleta se comprueba con datos de prueba; no se alteran datos de la base real para provocarlo.
 
 **Desarrollo**
