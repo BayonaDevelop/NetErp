@@ -113,6 +113,13 @@ Al aprobar un plan, actualiza esta sección.
   - Si el endpoint maneja paginado, MUST documentar el encabezado `X-Pagination` en `OpenApi`
     - En `OpenApi`, el encabezado de la petición MUST documentarse como texto (`type: string`) con un ejemplo JSON (`{"page":1,"page_size":10}`), y su descripción MUST indicar los campos y sus límites
     - MUST NOT documentarse el encabezado de la petición con `content: application/json`: `Scalar` enviaría `page,1,page_size,10` en lugar del JSON y el `Api` lo rechazaría
+- Consideraciones para la salud de la aplicación:
+  - Todo proyecto `Api` MUST exponer el endpoint `GET api/v1/[nombre del spec]/health` (por ejemplo, `api/v1/addresses/health`), accesible desde el `Gateway` como los demás
+  - MUST comprobar la aplicación (`self`) y la base de datos de `ConnectionStrings:[spec]` (`database`), usando los Health Checks de ASP.NET Core
+  - Responde 200 si todo está bien y 503 si falla alguna comprobación, con JSON en snake_case: `{"status": "Healthy", "checks": [{"name": "self", "status": "Healthy"}, {"name": "database", "status": "Healthy"}]}`
+  - La respuesta MUST NOT incluir cadenas de conexión, mensajes de excepciones ni otros datos internos
+  - MUST existir en la documentación de `OpenApi`, con sus respuestas 200 y 503 y sus ejemplos
+  - Las pruebas MUST comprobar la respuesta 200 con la base disponible y la 503 con la base inaccesible
 - Consideraciones para la paginación:
   - Los datos de paginación MUST enviarse y recibirse en el encabezado `X-Pagination`, como JSON en snake_case:
     - Petición: `{"page": 1, "page_size": 10}`. Ambos son opcionales; por defecto, página 1 y 10 registros
@@ -154,6 +161,7 @@ Al aprobar un plan, actualiza esta sección.
     - `RegistrationOfApplicationServices`: registra los servicios del proyecto Application de la spec.
     - `RegistrationOfInfrastructureServices`: registra los servicios del proyecto Infrastructure de la spec.
     - `RegistrationOfI18n`: registra el soporte multilenguaje en el proyecto Api llamando a `I18n.AddMultiLanguageSupport`.
+    - `RegistrationOfHealthChecks`: registra las comprobaciones de salud de la aplicación y de la base de datos, y el endpoint `health` de cada `Api`.
     - `RegistrationOfOpenApi`: registra OpenAPI de forma compartida. Solo genera el documento JSON de cada servicio, sin interfaz;</br> el Gateway lo publica en `/openapi/<spec>/v1.json` y lo muestra con Swagger UI y Scalar.
   - **Observability:** directorio con la telemetría de OpenTelemetry que usan todas las specs; cada `Api` y el `Gateway` la registran con `ObservabilityExtensions`:
     - `ObservabilitySettings`: clase sellada con la configuración; la constante `SectionName = "Observability"`, la propiedad `OtlpEndpoint` (por defecto `"http://localhost:4317"`) y la propiedad `ServiceVersion` (por defecto `"1.0.0"`).
