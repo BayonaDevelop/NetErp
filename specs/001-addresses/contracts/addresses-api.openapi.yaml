@@ -11,6 +11,7 @@ servers:
 tags:
   - name: Catalogs
   - name: Addresses
+  - name: Health
 paths:
   /api/v1/addresses/countries:
     get:
@@ -297,6 +298,40 @@ paths:
                 detail: Los datos solicitados están incompletos.
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/addresses/health:
+    get:
+      tags: [Health]
+      operationId: GetHealth
+      summary: Salud del servicio y de su base de datos
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Todo está bien
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: Healthy
+                checks:
+                  - name: self
+                    status: Healthy
+                  - name: database
+                    status: Healthy
+        '503':
+          description: Falla alguna comprobación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: Unhealthy
+                checks:
+                  - name: self
+                    status: Healthy
+                  - name: database
+                    status: Unhealthy
 components:
   parameters:
     Name:
@@ -546,6 +581,24 @@ components:
           type: [string, 'null']
         indications:
           type: [string, 'null']
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [Healthy, Degraded, Unhealthy]
+        checks:
+          type: array
+          items:
+            type: object
+            required: [name, status]
+            properties:
+              name:
+                type: string
+              status:
+                type: string
+                enum: [Healthy, Degraded, Unhealthy]
     Problem:
       type: object
       required: [title, status]

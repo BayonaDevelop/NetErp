@@ -69,4 +69,22 @@
   <data name="PaginationResponseDescription" xml:space="preserve">
     <value>Details of the returned page, as JSON.</value>
   </data>
+  <data name="UnauthorizedTitle" xml:space="preserve">
+    <value>Unauthorized</value>
+  </data>
+  <data name="UnauthorizedDetail" xml:space="preserve">
+    <value>A valid access token is required.</value>
+  </data>
+  <data name="TooManyRequestsTitle" xml:space="preserve">
+    <value>Too many attempts</value>
+  </data>
+  <data name="TooManyRequestsDetail" xml:space="preserve">
+    <value>The number of allowed attempts was exceeded. Try again later.</value>
+  </data>
+  <data name="HealthSummary" xml:space="preserve">
+    <value>Service health</value>
+  </data>
+  <data name="HealthDescription" xml:space="preserve">
+    <value>Checks the service and its database. Responds 503 if any check fails.</value>
+  </data>
 </root>

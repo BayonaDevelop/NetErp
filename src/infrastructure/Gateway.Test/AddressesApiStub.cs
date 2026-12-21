@@ -51,7 +51,9 @@ internal sealed class AddressesApiStub : IAsyncDisposable
         $"{request.Path}{request.QueryString}",
         request.Headers.AcceptLanguage.ToString(),
         request.Headers["X-Pagination"].ToString(),
-        body),
+        body,
+        request.Headers.Authorization.ToString(),
+        request.Headers["X-Forwarded-For"].ToString()),
       cancellationToken).ConfigureAwait(false);
   }
 }

@@ -1,0 +1,30 @@
+using Commons.I18n;
+using FluentValidation;
+using Identity.Application.Resources;
+
+namespace Identity.Application.Users;
+
+public static class EmailRules
+{
+  public const int MaximumLength = 256;
+
+  public static IRuleBuilderOptions<T, string?> MustBeEmail<T>(
+    this IRuleBuilderInitial<T, string?> rule, ResxLocalizer localizer) =>
+    rule
+      .Cascade(CascadeMode.Stop)
+      .NotEmpty()
+      .WithMessage(_ => localizer[IdentityMessages.EmailRequired])
+      .MaximumLength(MaximumLength)
+      .WithMessage(_ => localizer[IdentityMessages.EmailTooLong])
+      .EmailAddress()
+      .WithMessage(_ => localizer[IdentityMessages.EmailInvalid]);
+
+  public static IRuleBuilderOptions<T, long?> MustBeCompanyId<T>(
+    this IRuleBuilderInitial<T, long?> rule, ResxLocalizer localizer) =>
+    rule
+      .Cascade(CascadeMode.Stop)
+      .NotNull()
+      .WithMessage(_ => localizer[IdentityMessages.CompanyIdRequired])
+      .GreaterThan(0)
+      .WithMessage(_ => localizer[IdentityMessages.CompanyIdNotPositive]);
+}

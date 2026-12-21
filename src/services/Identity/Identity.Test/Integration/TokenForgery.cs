@@ -1,0 +1,24 @@
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Identity.Test.Integration;
+
+internal static class TokenForgery
+{
+  public static string Create(int userId, DateTime now, string issuer = "neterp-identity", string audience = "neterp")
+  {
+    var descriptor = new SecurityTokenDescriptor
+    {
+      Issuer = issuer,
+      Audience = audience,
+      Claims = new Dictionary<string, object> { ["sub"] = $"{userId}", ["company_id"] = 1L },
+      IssuedAt = now,
+      NotBefore = now,
+      Expires = now.AddMinutes(10),
+      SigningCredentials = new SigningCredentials(
+        new SymmetricSecurityKey(Convert.FromBase64String(IdentityApiFactory.TestSigningKey)),
+        SecurityAlgorithms.HmacSha256)
+    };
+    return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(descriptor);
+  }
+}

@@ -69,4 +69,22 @@
   <data name="PaginationResponseDescription" xml:space="preserve">
     <value>Datos de la página entregada, en JSON.</value>
   </data>
+  <data name="UnauthorizedTitle" xml:space="preserve">
+    <value>No autorizado</value>
+  </data>
+  <data name="UnauthorizedDetail" xml:space="preserve">
+    <value>Se requiere un token de acceso válido.</value>
+  </data>
+  <data name="TooManyRequestsTitle" xml:space="preserve">
+    <value>Demasiados intentos</value>
+  </data>
+  <data name="TooManyRequestsDetail" xml:space="preserve">
+    <value>Se superó el número de intentos permitidos. Intenta más tarde.</value>
+  </data>
+  <data name="HealthSummary" xml:space="preserve">
+    <value>Estado del servicio</value>
+  </data>
+  <data name="HealthDescription" xml:space="preserve">
+    <value>Comprueba el servicio y su base de datos. Responde 503 si falla alguna comprobación.</value>
+  </data>
 </root>

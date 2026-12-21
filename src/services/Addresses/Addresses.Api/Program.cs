@@ -23,7 +23,8 @@ builder.Services
   .RegistrationOfOpenApi(SpecName)
   .RegistrationOfApplicationServices(typeof(AddressesMessages).Assembly)
   .RegistrationOfInfrastructureServices<AddressesDbContext>(
-    builder.Configuration, typeof(AddressesDbContext).Assembly, SpecName);
+    builder.Configuration, typeof(AddressesDbContext).Assembly, SpecName)
+  .RegistrationOfHealthChecks<AddressesDbContext>();
 
 var app = builder.Build();
 
@@ -31,6 +32,7 @@ var app = builder.Build();
 app.UseRequestLocalization();
 app.UseExceptionHandler();
 app.MapOpenApi();
+app.MapHealthEndpoint(SpecName);
 app.MapEndpoints(SpecName, typeof(Program).Assembly);
 
 await app.RunAsync().ConfigureAwait(false);

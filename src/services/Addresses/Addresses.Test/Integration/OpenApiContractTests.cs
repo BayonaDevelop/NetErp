@@ -23,7 +23,7 @@ public sealed class OpenApiContractTests
   }
 
   [Test]
-  public void DocumentContainsOnlyTheNineOperations()
+  public void DocumentContainsOnlyTheNineOperationsAndHealth()
   {
     var operations =
       from path in _document.GetProperty("paths").EnumerateObject()
@@ -40,7 +40,8 @@ public sealed class OpenApiContractTests
       $"get {BasePath}/settlements",
       $"get {BasePath}/streets",
       $"post {BasePath}",
-      $"get {BasePath}/{{id}}"
+      $"get {BasePath}/{{id}}",
+      $"get {BasePath}/health"
     ]));
   }
 
@@ -53,6 +54,7 @@ public sealed class OpenApiContractTests
   [TestCase("get", "/settlement-types", "GetSettlementTypes", "", "200 503", false)]
   [TestCase("post", "", "CreateAddress", "", "200 201 400 503", false)]
   [TestCase("get", "/{id}", "GetAddressById", "id", "200 400 404 500 503", false)]
+  [TestCase("get", "/health", "GetHealth", "", "200 503", false)]
   public void OperationMatchesTheContract(
     string method, string path, string operationId, string requiredParameter, string statuses, bool isPaged)
   {

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EmailRequired" xml:space="preserve">
+    <value>El correo es obligatorio.</value>
+  </data>
+  <data name="EmailInvalid" xml:space="preserve">
+    <value>El correo no tiene un formato válido.</value>
+  </data>
+  <data name="EmailTooLong" xml:space="preserve">
+    <value>El correo no puede exceder 256 caracteres.</value>
+  </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>Ya existe un usuario con ese correo en la empresa.</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>La contraseña es obligatoria.</value>
+  </data>
+  <data name="PasswordLength" xml:space="preserve">
+    <value>La contraseña debe tener de 8 a 128 caracteres.</value>
+  </data>
+  <data name="PasswordUppercase" xml:space="preserve">
+    <value>La contraseña debe incluir al menos una letra mayúscula.</value>
+  </data>
+  <data name="PasswordLowercase" xml:space="preserve">
+    <value>La contraseña debe incluir al menos una letra minúscula.</value>
+  </data>
+  <data name="PasswordDigit" xml:space="preserve">
+    <value>La contraseña debe incluir al menos un dígito.</value>
+  </data>
+  <data name="CompanyIdRequired" xml:space="preserve">
+    <value>El identificador de la empresa es obligatorio.</value>
+  </data>
+  <data name="CompanyIdNotPositive" xml:space="preserve">
+    <value>El identificador de la empresa debe ser un número entero positivo.</value>
+  </data>
+  <data name="CompanyIdNotNumeric" xml:space="preserve">
+    <value>El identificador de la empresa debe ser un número entero.</value>
+  </data>
+  <data name="CompanyIdOutOfRange" xml:space="preserve">
+    <value>El identificador de la empresa está fuera del rango permitido.</value>
+  </data>
+  <data name="RoleIdRequired" xml:space="preserve">
+    <value>El rol es obligatorio.</value>
+  </data>
+  <data name="RoleNotFound" xml:space="preserve">
+    <value>El rol indicado no existe.</value>
+  </data>
+  <data name="RefreshTokenRequired" xml:space="preserve">
+    <value>El token de renovación es obligatorio.</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>El correo, la contraseña o la empresa no son válidos.</value>
+  </data>
+  <data name="AccountLocked" xml:space="preserve">
+    <value>La cuenta está bloqueada temporalmente por intentos fallidos. Intenta de nuevo en unos minutos.</value>
+  </data>
+  <data name="InvalidRefreshToken" xml:space="preserve">
+    <value>El token de renovación no es válido.</value>
+  </data>
+  <data name="UserNotFound" xml:space="preserve">
+    <value>No se encontró el usuario solicitado.</value>
+  </data>
+  <data name="TokenTimeOutInvalid" xml:space="preserve">
+    <value>TokenTimeOut debe ser un número entero de minutos entre 1 y 1440.</value>
+  </data>
+  <data name="TokenSigningKeyInvalid" xml:space="preserve">
+    <value>TokenSigningKey debe ser un valor en base64 de al menos 32 bytes.</value>
+  </data>
+  <data name="CreateUserSummary" xml:space="preserve">
+    <value>Crear un usuario</value>
+  </data>
+  <data name="CreateUserDescription" xml:space="preserve">
+    <value>Da de alta un usuario con su rol. No requiere token. El correo es único por empresa.</value>
+  </data>
+  <data name="LoginSummary" xml:space="preserve">
+    <value>Iniciar sesión</value>
+  </data>
+  <data name="LoginDescription" xml:space="preserve">
+    <value>Entrega un token de acceso y uno de renovación. Tres fallos desde la misma IP bloquean la cuenta 10 minutos desde esa IP.</value>
+  </data>
+  <data name="RefreshTokenSummary" xml:space="preserve">
+    <value>Renovar el token</value>
+  </data>
+  <data name="RefreshTokenDescription" xml:space="preserve">
+    <value>Cambia un token de renovación por un par nuevo. Reusar un token ya usado invalida todos los del usuario.</value>
+  </data>
+  <data name="LogoutSummary" xml:space="preserve">
+    <value>Cerrar sesión</value>
+  </data>
+  <data name="LogoutDescription" xml:space="preserve">
+    <value>Invalida de inmediato todos los tokens del usuario, de acceso y de renovación.</value>
+  </data>
+  <data name="GetCompanyUsersSummary" xml:space="preserve">
+    <value>Usuarios de una empresa</value>
+  </data>
+  <data name="GetCompanyUsersDescription" xml:space="preserve">
+    <value>Lista paginada de los usuarios de la empresa, ordenada por correo.</value>
+  </data>
+  <data name="GetUserSummary" xml:space="preserve">
+    <value>Consultar un usuario</value>
+  </data>
+  <data name="GetUserDescription" xml:space="preserve">
+    <value>Devuelve el correo y el estado del usuario.</value>
+  </data>
+  <data name="GetRolesSummary" xml:space="preserve">
+    <value>Consultar los roles</value>
+  </data>
+  <data name="GetRolesDescription" xml:space="preserve">
+    <value>Lista de todos los roles, ordenada por nombre.</value>
+  </data>
+  <data name="CompanyIdDescription" xml:space="preserve">
+    <value>Identificador de la empresa.</value>
+  </data>
+  <data name="UserIdDescription" xml:space="preserve">
+    <value>Identificador del usuario.</value>
+  </data>
+</root>

@@ -11,7 +11,7 @@ function Get-UserSecret {
     Where-Object { $_.StartsWith($prefix, [StringComparison]::Ordinal) } |
     Select-Object -First 1
   if (-not $line -or $line.Length -eq $prefix.Length) {
-    throw "Falta el secret '$Key' en '$Id'. Consulta specs/001-addresses/quickstart.md."
+    throw "Falta el secret '$Key' en '$Id'. Consulta el quickstart.md de la spec."
   }
   return $line.Substring($prefix.Length)
 }
@@ -31,6 +31,8 @@ function ConvertTo-EnvLine {
 
 $lines = @(
   ConvertTo-EnvLine 'ADDRESSES_CONNECTION_STRING' (ConvertTo-ContainerConnection (Get-UserSecret 'neterp-addresses' 'ConnectionStrings:Addresses'))
+  ConvertTo-EnvLine 'IDENTITY_CONNECTION_STRING' (ConvertTo-ContainerConnection (Get-UserSecret 'neterp-identity' 'ConnectionStrings:Identity'))
+  ConvertTo-EnvLine 'IDENTITY_TOKEN_SIGNING_KEY' (Get-UserSecret 'neterp-identity' 'TokenSigningKey')
   ConvertTo-EnvLine 'GATEWAY_CERTIFICATE_PASSWORD' (Get-UserSecret 'neterp-gateway' 'KerstelPassword')
 )
 
