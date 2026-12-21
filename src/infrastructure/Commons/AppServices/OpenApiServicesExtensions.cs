@@ -12,7 +12,9 @@ public static class OpenApiServicesExtensions
   private static readonly Dictionary<string, (string TitleKey, string? DetailKey)> Problems = new()
   {
     ["400"] = (CommonMessages.ValidationErrorTitle, CommonMessages.ValidationErrorDetail),
+    ["401"] = (CommonMessages.UnauthorizedTitle, CommonMessages.UnauthorizedDetail),
     ["404"] = (CommonMessages.NotFoundTitle, null),
+    ["429"] = (CommonMessages.TooManyRequestsTitle, CommonMessages.TooManyRequestsDetail),
     ["500"] = (CommonMessages.InconsistentDataTitle, CommonMessages.InconsistentDataDetail),
     ["503"] = (CommonMessages.ServiceUnavailableTitle, CommonMessages.ServiceUnavailableDetail)
   };
@@ -67,7 +69,9 @@ public static class OpenApiServicesExtensions
   {
     foreach (var (status, response) in operation.Responses ?? [])
     {
-      if (!Problems.TryGetValue(status, out var problem))
+      if (!Problems.TryGetValue(status, out var problem)
+        || response.Content is null
+        || !response.Content.TryGetValue(ProblemContentType, out var content))
       {
         continue;
       }
@@ -83,7 +87,7 @@ public static class OpenApiServicesExtensions
         example["detail"] = localizer[problem.DetailKey];
       }
 
-      ((OpenApiMediaType)response.Content![ProblemContentType]).Example = example;
+      ((OpenApiMediaType)content).Example = example;
     }
   }
 }

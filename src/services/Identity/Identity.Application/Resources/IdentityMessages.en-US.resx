@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EmailRequired" xml:space="preserve">
+    <value>The email is required.</value>
+  </data>
+  <data name="EmailInvalid" xml:space="preserve">
+    <value>The email format is not valid.</value>
+  </data>
+  <data name="EmailTooLong" xml:space="preserve">
+    <value>The email cannot exceed 256 characters.</value>
+  </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>A user with that email already exists in the company.</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>The password is required.</value>
+  </data>
+  <data name="PasswordLength" xml:space="preserve">
+    <value>The password must be 8 to 128 characters long.</value>
+  </data>
+  <data name="PasswordUppercase" xml:space="preserve">
+    <value>The password must include at least one uppercase letter.</value>
+  </data>
+  <data name="PasswordLowercase" xml:space="preserve">
+    <value>The password must include at least one lowercase letter.</value>
+  </data>
+  <data name="PasswordDigit" xml:space="preserve">
+    <value>The password must include at least one digit.</value>
+  </data>
+  <data name="CompanyIdRequired" xml:space="preserve">
+    <value>The company identifier is required.</value>
+  </data>
+  <data name="CompanyIdNotPositive" xml:space="preserve">
+    <value>The company identifier must be a positive integer.</value>
+  </data>
+  <data name="CompanyIdNotNumeric" xml:space="preserve">
+    <value>The company identifier must be an integer.</value>
+  </data>
+  <data name="CompanyIdOutOfRange" xml:space="preserve">
+    <value>The company identifier is out of the allowed range.</value>
+  </data>
+  <data name="RoleIdRequired" xml:space="preserve">
+    <value>The role is required.</value>
+  </data>
+  <data name="RoleNotFound" xml:space="preserve">
+    <value>The specified role does not exist.</value>
+  </data>
+  <data name="RefreshTokenRequired" xml:space="preserve">
+    <value>The refresh token is required.</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>The email, password or company are not valid.</value>
+  </data>
+  <data name="AccountLocked" xml:space="preserve">
+    <value>The account is temporarily locked due to failed attempts. Try again in a few minutes.</value>
+  </data>
+  <data name="InvalidRefreshToken" xml:space="preserve">
+    <value>The refresh token is not valid.</value>
+  </data>
+  <data name="UserNotFound" xml:space="preserve">
+    <value>The requested user was not found.</value>
+  </data>
+  <data name="TokenTimeOutInvalid" xml:space="preserve">
+    <value>TokenTimeOut must be an integer number of minutes between 1 and 1440.</value>
+  </data>
+  <data name="TokenSigningKeyInvalid" xml:space="preserve">
+    <value>TokenSigningKey must be a base64 value of at least 32 bytes.</value>
+  </data>
+  <data name="CreateUserSummary" xml:space="preserve">
+    <value>Create a user</value>
+  </data>
+  <data name="CreateUserDescription" xml:space="preserve">
+    <value>Creates a user with its role. No token required. The email is unique per company.</value>
+  </data>
+  <data name="LoginSummary" xml:space="preserve">
+    <value>Log in</value>
+  </data>
+  <data name="LoginDescription" xml:space="preserve">
+    <value>Returns an access token and a refresh token. Three failures from the same IP lock the account for 10 minutes from that IP.</value>
+  </data>
+  <data name="RefreshTokenSummary" xml:space="preserve">
+    <value>Refresh the token</value>
+  </data>
+  <data name="RefreshTokenDescription" xml:space="preserve">
+    <value>Exchanges a refresh token for a new pair. Reusing a used token invalidates all of the user's tokens.</value>
+  </data>
+  <data name="LogoutSummary" xml:space="preserve">
+    <value>Log out</value>
+  </data>
+  <data name="LogoutDescription" xml:space="preserve">
+    <value>Immediately invalidates all of the user's access and refresh tokens.</value>
+  </data>
+  <data name="GetCompanyUsersSummary" xml:space="preserve">
+    <value>Company users</value>
+  </data>
+  <data name="GetCompanyUsersDescription" xml:space="preserve">
+    <value>Paged list of the company's users, sorted by email.</value>
+  </data>
+  <data name="GetUserSummary" xml:space="preserve">
+    <value>Get a user</value>
+  </data>
+  <data name="GetUserDescription" xml:space="preserve">
+    <value>Returns the user's email and status.</value>
+  </data>
+  <data name="GetRolesSummary" xml:space="preserve">
+    <value>Get the roles</value>
+  </data>
+  <data name="GetRolesDescription" xml:space="preserve">
+    <value>List of all roles, sorted by name.</value>
+  </data>
+  <data name="CompanyIdDescription" xml:space="preserve">
+    <value>Company identifier.</value>
+  </data>
+  <data name="UserIdDescription" xml:space="preserve">
+    <value>User identifier.</value>
+  </data>
+</root>

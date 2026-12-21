@@ -13,6 +13,13 @@
     <Project Path="src/services/Addresses/Addresses.Infrastructure/Addresses.Infrastructure.csproj" />
     <Project Path="src/services/Addresses/Addresses.Test/Addresses.Test.csproj" />
   </Folder>
+  <Folder Name="/src/services/Identity/">
+    <Project Path="src/services/Identity/Identity.Api/Identity.Api.csproj" />
+    <Project Path="src/services/Identity/Identity.Application/Identity.Application.csproj" />
+    <Project Path="src/services/Identity/Identity.Domain/Identity.Domain.csproj" />
+    <Project Path="src/services/Identity/Identity.Infrastructure/Identity.Infrastructure.csproj" />
+    <Project Path="src/services/Identity/Identity.Test/Identity.Test.csproj" />
+  </Folder>
   <Project Path="docker-compose.dcproj">
     <Build />
   </Project>

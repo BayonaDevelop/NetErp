@@ -1,0 +1,32 @@
+namespace Identity.Test.Integration;
+
+public static class TestData
+{
+  public const int AdministratorRoleId = 1;
+  public const string AdministratorRoleName = "Administrador";
+  public const int SellerRoleId = 2;
+  public const string SellerRoleName = "Vendedor";
+  public const long CompanyId = 1;
+  public const long OtherCompanyId = 2;
+  public const string Password = "Secreta123";
+  public const string Email = "ana@empresa.mx";
+
+  public static async Task LoadRolesAsync(CancellationToken cancellationToken) =>
+    await SqlServerFixture.ExecuteAsync(
+        $"INSERT INTO [sec].[Roles] ([Name]) VALUES (N'{AdministratorRoleName}'), (N'{SellerRoleName}');",
+        cancellationToken)
+      .ConfigureAwait(false);
+
+  public static async Task ResetAsync(CancellationToken cancellationToken) =>
+    await SqlServerFixture.ExecuteAsync(
+        "DELETE FROM [sec].[RefreshTokens]; DELETE FROM [sec].[LoginAttempts]; DELETE FROM [sec].[UserRoles]; DELETE FROM [sec].[Users];",
+        cancellationToken)
+      .ConfigureAwait(false);
+
+  public static object NewUser(
+    string email = Email, string password = Password, long companyId = CompanyId, int roleId = SellerRoleId) =>
+    new Dictionary<string, object> { ["email"] = email, ["password"] = password, ["company_id"] = companyId, ["role_id"] = roleId };
+
+  public static object Credentials(string email = Email, string password = Password, long companyId = CompanyId) =>
+    new Dictionary<string, object> { ["email"] = email, ["password"] = password, ["company_id"] = companyId };
+}

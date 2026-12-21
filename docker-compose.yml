@@ -19,6 +19,20 @@ services:
     depends_on:
       - otel-collector
 
+  identity-api:
+    build:
+      context: .
+      dockerfile: src/services/Identity/Identity.Api/Dockerfile
+    environment:
+      ConnectionStrings__Identity: ${IDENTITY_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      TokenSigningKey: ${IDENTITY_TOKEN_SIGNING_KEY:?Ejecuta New-EnvFile.ps1}
+      TokenTimeOut: ${TOKEN_TIME_OUT:-10}
+      Observability__OtlpEndpoint: http://otel-collector:4317
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      - otel-collector
+
   gateway:
     build:
       context: .
@@ -33,4 +47,5 @@ services:
       - ./src/infrastructure/config/certs:/https:ro
     depends_on:
       - addresses-api
+      - identity-api
       - otel-collector

@@ -18,6 +18,10 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
   - NUnit
   - Docker
   - Docker compose
+  - Kerstel
+  - JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`): emisión y validación de tokens de acceso
+  - `Microsoft.Extensions.Identity.Core`: solo `PasswordHasher<T>` para el hash de contraseñas
+  - Health Checks con EF Core (`Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`)
 
 - **Decisiones técnicas vigentes**:
   - Se implementará la arquitectura CQRS
@@ -32,6 +36,10 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
     - **Infrastructure:** Tiene referencia al proyecto `Application` y `Commons`, aquí se hace la implementación de las interfaces definidas en `Domain`
     - **Api:** Tiene referencia al proyecto `Infrastructure`, aquí irán los endpoints del spec
     - **Test:** Aquí van todas las pruebas del spec
+  - Seguridad (spec `002-identity`):
+    - El servicio `Identity` emite los tokens de acceso como JWT firmados con HS256; la clave va en el secret `TokenSigningKey`
+    - La vigencia del token de acceso se lee en minutos del parámetro `TokenTimeOut` (10 por defecto, de 1 a 1440)
+    - Contraseñas con `PasswordHasher<T>`; tokens de renovación guardados solo como SHA-256
 
 No asumas lenguaje, framework, ni base de datos adicionales: se deciden en el `plan.md` de cada feature.
 Al aprobar un plan, actualiza esta sección.
@@ -120,6 +128,9 @@ Al aprobar un plan, actualiza esta sección.
   - La respuesta MUST NOT incluir cadenas de conexión, mensajes de excepciones ni otros datos internos
   - MUST existir en la documentación de `OpenApi`, con sus respuestas 200 y 503 y sus ejemplos
   - Las pruebas MUST comprobar la respuesta 200 con la base disponible y la 503 con la base inaccesible
+- Consideraciones para seguridad
+  - Se utilizará `Kerstel`
+  - Las tablas necesarias para el spec `Identity` ya existen en la base de datos
 - Consideraciones para la paginación:
   - Los datos de paginación MUST enviarse y recibirse en el encabezado `X-Pagination`, como JSON en snake_case:
     - Petición: `{"page": 1, "page_size": 10}`. Ambos son opcionales; por defecto, página 1 y 10 registros
@@ -150,8 +161,8 @@ Al aprobar un plan, actualiza esta sección.
       - Los dos comportamientos `…ValidationExceptionHandler` no validan: dejan pasar la `ValidationException`. La validación la hace `ValidationFilter<T>` en el endpoint
       - Los dos comportamientos `…UnhandledExceptionHandler` convierten una `DbException`, sola o envuelta por EF Core (p. ej. en una `InvalidOperationException` de fallo transitorio), en `ServiceUnavailableException`.
       - `ValidationExceptionHandler`: atiende la validación con FluentValidation (`ValidationException` → 400).
-      - `GenericExceptionHandler`: traduce las excepciones genéricas y las peticiones mal formadas a `ProblemDetails` localizados (`NotFoundException` → 404, `InconsistentDataException` → 500, `ServiceUnavailableException` → 503, `BadHttpRequestException` → 400, cualquier otra → 500).
-      - Excepciones genéricas que usan todas las specs: `NotFoundException`, `InconsistentDataException` y `ServiceUnavailableException`.
+      - `GenericExceptionHandler`: traduce las excepciones genéricas y las peticiones mal formadas a `ProblemDetails` localizados (`NotFoundException` → 404, `UnauthorizedException` → 401, `TooManyRequestsException` → 429, `InconsistentDataException` → 500, `ServiceUnavailableException` → 503, `BadHttpRequestException` → 400, cualquier otra → 500).
+      - Excepciones genéricas que usan todas las specs: `NotFoundException`, `UnauthorizedException`, `TooManyRequestsException`, `InconsistentDataException` y `ServiceUnavailableException`.
       - Los cuatro comportamientos del Mediator se usan en el proyecto Application de cada spec al crear sus commands y queries.
   - **EndPoints:** definición de endpoints que usan todas las specs; ninguna spec define su propio filtro de validación:
     - `IEndpoint`: interfaz que implementa cada endpoint de una spec.

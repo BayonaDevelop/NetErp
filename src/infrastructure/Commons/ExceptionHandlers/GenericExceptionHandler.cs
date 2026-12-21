@@ -35,6 +35,10 @@ public sealed class GenericExceptionHandler(ResxLocalizer localizer, ILogger<Gen
       (StatusCodes.Status400BadRequest, CommonMessages.BadRequestTitle, CommonMessages.BadRequestDetail),
     NotFoundException notFound =>
       (StatusCodes.Status404NotFound, CommonMessages.NotFoundTitle, notFound.MessageKey),
+    UnauthorizedException unauthorized =>
+      (StatusCodes.Status401Unauthorized, CommonMessages.UnauthorizedTitle, unauthorized.MessageKey),
+    TooManyRequestsException tooManyRequests =>
+      (StatusCodes.Status429TooManyRequests, CommonMessages.TooManyRequestsTitle, tooManyRequests.MessageKey),
     InconsistentDataException =>
       (StatusCodes.Status500InternalServerError,
         CommonMessages.InconsistentDataTitle, CommonMessages.InconsistentDataDetail),
