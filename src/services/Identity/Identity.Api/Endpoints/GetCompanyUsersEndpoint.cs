@@ -10,7 +10,7 @@ namespace Identity.Api.Endpoints;
 public sealed class GetCompanyUsersEndpoint : IEndpoint
 {
   private static readonly CompanyUserDTO[] ResponseExample =
-    [new CompanyUserDTO(1, "ana@empresa.mx", true, new RoleDTO(2, "Vendedor"))];
+    [new CompanyUserDTO(CreateUserEndpoint.UserIdExample, "ana@empresa.mx", true, new RoleDTO(2, "Vendedor"))];
 
   public void Map(IEndpointRouteBuilder routes) =>
     routes.MapGet("/users", HandleAsync)

@@ -1,0 +1,480 @@
+{
+  "name": "NetErp - Identity",
+  "version": "1",
+  "items": [
+    {
+      "type": "folder",
+      "name": "Session",
+      "filename": "Session",
+      "seq": 1,
+      "root": {
+        "meta": {
+          "name": "Session",
+          "seq": 1
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Iniciar sesión",
+          "filename": "Iniciar sesión.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/login",
+            "method": "POST",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"company_id\": {{company_id}}\n}",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {
+              "res": "if (res.getStatus() === 200) {\n  bru.setVar(\"access_token\", res.getBody().access_token);\n  bru.setVar(\"refresh_token\", res.getBody().refresh_token);\n}"
+            },
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Inicia sesión y guarda access_token y refresh_token para las demás peticiones. Tras 3 intentos fallidos desde una misma IP en 10 minutos, la cuenta se bloquea 10 minutos desde esa IP. Responde 200, 400, 401, 429 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Renovar el token",
+          "filename": "Renovar el token.bru",
+          "seq": 2,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/refresh-token",
+            "method": "POST",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {
+              "res": "if (res.getStatus() === 200) {\n  bru.setVar(\"access_token\", res.getBody().access_token);\n  bru.setVar(\"refresh_token\", res.getBody().refresh_token);\n}"
+            },
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Renueva los tokens y guarda los nuevos. Cada token de renovación sirve una sola vez; si se presenta uno ya usado, se invalidan todos los del usuario. Responde 200, 401 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Cerrar sesión",
+          "filename": "Cerrar sesión.bru",
+          "seq": 3,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/logout",
+            "method": "POST",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Invalida todos los tokens del usuario, de acceso y de renovación. Requiere haber iniciado sesión. Responde 204, 401 o 503.",
+            "auth": {
+              "mode": "bearer",
+              "bearer": {
+                "token": "{{access_token}}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "Users",
+      "filename": "Users",
+      "seq": 2,
+      "root": {
+        "meta": {
+          "name": "Users",
+          "seq": 2
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Crear un usuario",
+          "filename": "Crear un usuario.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/users",
+            "method": "POST",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"company_id\": {{company_id}},\n  \"role_id\": {{role_id}},\n  \"is_active\": true\n}",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {
+              "res": "if (res.getStatus() === 201) {\n  bru.setVar(\"user_id\", res.getBody().id);\n}"
+            },
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Crea un usuario y guarda su identificador en user_id. Público; no requiere token. El correo es único, sin importar la empresa. La contraseña lleva de 8 a 128 caracteres, con al menos una mayúscula, una minúscula y un dígito. Responde 201, 400 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar los usuarios de una empresa",
+          "filename": "Consultar los usuarios de una empresa.bru",
+          "seq": 2,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/users?company_id={{company_id}}",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              },
+              {
+                "name": "X-Pagination",
+                "value": "{\"page\": {{page}}, \"page_size\": {{page_size}}}",
+                "description": "page (desde 1) y page_size (de 1 a 100). La respuesta devuelve además total_count y total_pages en este mismo encabezado.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "company_id",
+                "value": "{{company_id}}",
+                "description": "Identificador de la empresa.",
+                "type": "query",
+                "enabled": true
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve una página de usuarios de la empresa ordenados por correo, con su rol. Requiere haber iniciado sesión. Responde 200, 400, 401 o 503.",
+            "auth": {
+              "mode": "bearer",
+              "bearer": {
+                "token": "{{access_token}}"
+              }
+            }
+          }
+        },
+        {
+          "type": "http",
+          "name": "Consultar un usuario",
+          "filename": "Consultar un usuario.bru",
+          "seq": 3,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/users/:id",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [
+              {
+                "name": "id",
+                "value": "{{user_id}}",
+                "description": "Identificador del usuario.",
+                "type": "path",
+                "enabled": true
+              }
+            ],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve el identificador, el correo y el estado del usuario. Requiere haber iniciado sesión. Responde 200, 400, 401, 404 o 503.",
+            "auth": {
+              "mode": "bearer",
+              "bearer": {
+                "token": "{{access_token}}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "Roles",
+      "filename": "Roles",
+      "seq": 3,
+      "root": {
+        "meta": {
+          "name": "Roles",
+          "seq": 3
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Consultar roles",
+          "filename": "Consultar roles.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/roles",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Devuelve todos los roles ordenados por nombre. Requiere haber iniciado sesión. Responde 200, 401 o 503.",
+            "auth": {
+              "mode": "bearer",
+              "bearer": {
+                "token": "{{access_token}}"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "Health",
+      "filename": "Health",
+      "seq": 4,
+      "root": {
+        "meta": {
+          "name": "Health",
+          "seq": 4
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Consultar la salud del servicio",
+          "filename": "Consultar la salud del servicio.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/identity/health",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Comprueba la aplicación y su base de datos. Responde 200 si todo está bien y 503 si falla alguna comprobación.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "Local",
+      "variables": [
+        {
+          "name": "base_url",
+          "value": "https://localhost:8443",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "language",
+          "value": "es-MX",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "page",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "page_size",
+          "value": "10",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "email",
+          "value": "jperez@empresa.mx",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "password",
+          "value": "",
+          "type": "text",
+          "enabled": true,
+          "secret": true
+        },
+        {
+          "name": "company_id",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "role_id",
+          "value": "2",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "user_id",
+          "value": "0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        }
+      ]
+    }
+  ],
+  "brunoConfig": {
+    "version": "1",
+    "name": "NetErp - Identity",
+    "type": "collection",
+    "ignore": [
+      "node_modules",
+      ".git"
+    ]
+  }
+}

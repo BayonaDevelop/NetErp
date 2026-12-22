@@ -270,6 +270,22 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 - [ ] T080 Recorrer [quickstart.md](quickstart.md) completo, de la sección 1 a la 7, y anotar los resultados (SC-001 a SC-008). Anotar también qué IP registra `LoginAttempts.IpAddress` en local: si es una IP de la red interna de Docker y no la del equipo, la fila "desde otro equipo" del quickstart queda marcada como no verificable en local (R9), y el comportamiento por IP se da por comprobado con T037
 - [ ] T081 Aplicar en `src/services/Identity/Identity.Test/` la mitigación del código CRR0054 de CodeRush que exige `CLAUDE.md` para los proyectos `Test`. **Pendiente de decisión**: el responsable debe definir la solución, que todavía no está documentada ni aplicada en `Addresses.Test`; una vez definida, registrarla en research.md y aplicarla también en `src/services/Addresses/Addresses.Test/`. El cambio en `Addresses.Test` cumple una regla de `CLAUDE.md`, no agrega funcionalidad; confirmar con el responsable si va en la rama `002-identity` o en una rama aparte a partir de `develop`
 
+## Phase 12: Correo único en toda la base (cambio del 2026-12-22)
+
+**Purpose**: el correo deja de ser único por empresa y pasa a serlo en toda la base (FR-003); `CompanyId` se mantiene. Sustituye lo que dicen al respecto T012, T027 y T033
+
+- [X] T082 Ajustar las pruebas de `Identity.Test`: `UserConfigurationTests`, `CreateUserValidatorTests`, `CreateUserTests` (CA03 → 400), `GetCompanyUsersTests` y `Schema.sql` (`UQ_Users_Email`)
+- [X] T083 Dejar `UQ_Users_Email` solo sobre `Email` en `UserConfiguration` y quitar la empresa de `EmailExistsQuery`, su manejador, `IUserRepository.EmailExistsAsync` y `CreateUserValidator`; ajustar los mensajes (depende de T082)
+- [ ] T084 Ejecutar las pruebas de `Identity.Test/Integration` con `ConnectionStrings:IdentityTest` configurada (depende de T083)
+
+## Phase 13: Identificador del usuario generado por el API (cambio del 2026-12-22)
+
+**Purpose**: `User.Id` pasa de `int IDENTITY` a UUID generado en el alta (FR-002). Sustituye lo que dicen al respecto T007, T009 a T011 y T051
+
+- [X] T085 Escribir `CreateUserCommandHandlerTests` y ajustar las pruebas y `Schema.sql` al nuevo tipo
+- [X] T086 Cambiar a `Guid` `User.Id`, los `UserId`, los DTO, las queries, los repositorios y la lectura de `sub`, y generar el valor en `CreateUserCommandHandler` (depende de T085)
+- [ ] T087 Comprobar en `erp` que `UserId` es `uniqueidentifier` en `UserRoles`, `LoginAttempts` y `RefreshTokens` ([consulta](data-model.md#ajustes-a-la-base-real))
+
 ---
 
 ## Dependencies & Execution Order

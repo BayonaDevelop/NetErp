@@ -5,7 +5,7 @@ namespace Identity.Test.Integration;
 
 internal static class TokenForgery
 {
-  public static string Create(int userId, DateTime now, string issuer = "neterp-identity", string audience = "neterp")
+  public static string Create(Guid userId, DateTime now, string issuer = "neterp-identity", string audience = "neterp")
   {
     var descriptor = new SecurityTokenDescriptor
     {

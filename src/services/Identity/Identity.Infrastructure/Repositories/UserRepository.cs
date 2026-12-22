@@ -31,9 +31,9 @@ public sealed class UserRepository(IdentityDbContext context, TimeProvider clock
     }
   }
 
-  public async Task<bool> EmailExistsAsync(string email, long companyId, CancellationToken cancellationToken) =>
+  public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
     await context.Users
-      .AnyAsync(user => user.CompanyId == companyId && user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
+      .AnyAsync(user => user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
       .ConfigureAwait(false);
 
   public async Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken) =>
@@ -44,7 +44,7 @@ public sealed class UserRepository(IdentityDbContext context, TimeProvider clock
         user => user.CompanyId == companyId && user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
       .ConfigureAwait(false);
 
-  public async Task<User?> FindByIdAsync(int id, CancellationToken cancellationToken) =>
+  public async Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
     await context.Users.AsNoTracking().FirstOrDefaultAsync(user => user.Id == id, cancellationToken)
       .ConfigureAwait(false);
 
@@ -65,14 +65,14 @@ public sealed class UserRepository(IdentityDbContext context, TimeProvider clock
     return new PagedResult<User>(items, total);
   }
 
-  public async Task<SessionState?> GetSessionStateAsync(int id, CancellationToken cancellationToken) =>
+  public async Task<SessionState?> GetSessionStateAsync(Guid id, CancellationToken cancellationToken) =>
     await context.Users
       .Where(user => user.Id == id)
       .Select(user => new SessionState(user.LoggedOutAt))
       .FirstOrDefaultAsync(cancellationToken)
       .ConfigureAwait(false);
 
-  public async Task LogoutAsync(int id, DateTime loggedOutAt, CancellationToken cancellationToken)
+  public async Task LogoutAsync(Guid id, DateTime loggedOutAt, CancellationToken cancellationToken)
   {
     var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
     await using (transaction.ConfigureAwait(false))

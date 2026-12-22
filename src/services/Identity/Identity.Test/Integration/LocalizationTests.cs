@@ -65,7 +65,7 @@ public sealed class LocalizationTests : ApiTestBase
   {
     var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
 
-    var response = await GetAsync("/users/999999", CancellationToken.None, token, language: language)
+    var response = await GetAsync("/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70", CancellationToken.None, token, language: language)
       .ConfigureAwait(false);
 
     Assert.That(response.Title, Is.EqualTo(title));

@@ -8,6 +8,8 @@ namespace Identity.Api.Endpoints;
 
 public sealed class CreateUserEndpoint : IEndpoint
 {
+  internal static readonly Guid UserIdExample = Guid.Parse("0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70");
+
   private static readonly CreateUserDTO RequestExample = new()
   {
     Email = "ana@empresa.mx",
@@ -27,7 +29,7 @@ public sealed class CreateUserEndpoint : IEndpoint
       .ProducesValidationProblem()
       .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
       .WithRequestExample(RequestExample)
-      .WithResponseExample(StatusCodes.Status201Created, new UserIdDTO(1));
+      .WithResponseExample(StatusCodes.Status201Created, new UserIdDTO(UserIdExample));
 
   private static async Task<Created<UserIdDTO>> HandleAsync(
     CreateUserDTO user, IMediator mediator, HttpRequest request, CancellationToken cancellationToken)

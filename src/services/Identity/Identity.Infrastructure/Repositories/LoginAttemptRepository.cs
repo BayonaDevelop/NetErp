@@ -8,7 +8,7 @@ namespace Identity.Infrastructure.Repositories;
 public sealed class LoginAttemptRepository(IdentityDbContext context) : ILoginAttemptRepository
 {
   public async Task<IReadOnlyList<DateTime>> GetFailuresAfterLastSuccessAsync(
-    int? userId, string email, string? ipAddress, DateTime since, CancellationToken cancellationToken)
+    Guid? userId, string email, string? ipAddress, DateTime since, CancellationToken cancellationToken)
   {
     var attempts = await FromAddress(ForAccount(userId, email), ipAddress)
       .Where(attempt => attempt.AttemptedAt >= since)
@@ -28,7 +28,7 @@ public sealed class LoginAttemptRepository(IdentityDbContext context) : ILoginAt
     await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  private IQueryable<LoginAttempt> ForAccount(int? userId, string email) =>
+  private IQueryable<LoginAttempt> ForAccount(Guid? userId, string email) =>
     userId is { } id
       ? context.LoginAttempts.Where(attempt => attempt.UserId == id)
       : context.LoginAttempts.Where(attempt => attempt.UserId == null && attempt.Email.CompareTo(email) == 0);

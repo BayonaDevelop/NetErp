@@ -1,5 +1,5 @@
 CREATE TABLE [sec].[Users] (
-  [Id] int IDENTITY(1,1) NOT NULL,
+  [Id] uniqueidentifier NOT NULL,
   [CompanyId] bigint NOT NULL,
   [Email] nvarchar(256) NOT NULL,
   [PasswordHash] nvarchar(max) NOT NULL,
@@ -8,7 +8,7 @@ CREATE TABLE [sec].[Users] (
   [UpdatedAt] datetime2(7) NULL,
   [LoggedOutAt] datetime2(7) NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([Id]),
-  CONSTRAINT [UQ_Users_Email_CompanyId] UNIQUE NONCLUSTERED ([Email], [CompanyId])
+  CONSTRAINT [UQ_Users_Email] UNIQUE NONCLUSTERED ([Email])
 );
 
 CREATE TABLE [sec].[Roles] (
@@ -20,7 +20,7 @@ CREATE TABLE [sec].[Roles] (
 );
 
 CREATE TABLE [sec].[UserRoles] (
-  [UserId] int NOT NULL,
+  [UserId] uniqueidentifier NOT NULL,
   [RoleId] int NOT NULL,
   CONSTRAINT [PK_UserRoles] PRIMARY KEY CLUSTERED ([UserId], [RoleId]),
   CONSTRAINT [FK_UserRoles_Users] FOREIGN KEY ([UserId]) REFERENCES [sec].[Users] ([Id]) ON DELETE CASCADE,
@@ -29,7 +29,7 @@ CREATE TABLE [sec].[UserRoles] (
 
 CREATE TABLE [sec].[LoginAttempts] (
   [Id] int IDENTITY(1,1) NOT NULL,
-  [UserId] int NULL,
+  [UserId] uniqueidentifier NULL,
   [Email] nvarchar(256) NOT NULL,
   [Success] bit NOT NULL,
   [AttemptedAt] datetime2(7) NOT NULL CONSTRAINT [DF_LoginAttempts_AttemptedAt] DEFAULT (sysutcdatetime()),
@@ -40,7 +40,7 @@ CREATE TABLE [sec].[LoginAttempts] (
 
 CREATE TABLE [sec].[RefreshTokens] (
   [Id] int IDENTITY(1,1) NOT NULL,
-  [UserId] int NOT NULL,
+  [UserId] uniqueidentifier NOT NULL,
   [TokenHash] nvarchar(256) NOT NULL,
   [ExpiresAt] datetime2(7) NOT NULL,
   [RevokedAt] datetime2(7) NULL,

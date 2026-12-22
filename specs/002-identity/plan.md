@@ -8,7 +8,7 @@
 
 Nuevo microservicio con siete endpoints: alta de usuarios (pública), inicio de sesión con token JWT y bloqueo tras 3 fallos, renovación de tokens con detección de reuso, cierre de sesión con rechazo inmediato de los tokens anteriores, y consultas de usuarios de una empresa, de un usuario y de roles (protegidas). Más su endpoint de salud.
 
-Usa las tablas del esquema `sec`, con dos ajustes en `[sec].[Users]` (`CompanyId` no cambia) acordados en la spec. Reutiliza la base que creó Addresses (`Commons`, Gateway y Docker Compose); a `Commons` le agrega dos excepciones (401 y 429) y el registro del endpoint de salud.
+Usa las tablas del esquema `sec`, con dos ajustes acordados en la spec: la columna `LoggedOutAt` en `[sec].[Users]` y el identificador del usuario como UUID generado por el API. Reutiliza la base que creó Addresses (`Commons`, Gateway y Docker Compose); a `Commons` le agrega dos excepciones (401 y 429) y el registro del endpoint de salud.
 
 ## Technical Context
 
@@ -133,7 +133,7 @@ Cada historia sigue TDD: primero la prueba que falla. Al aprobar este plan se ac
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | Una consulta a la base en cada petición protegida (`LoggedOutAt`) | Aclaración del 2026-12-20: tras el cierre, los tokens de acceso se rechazan de inmediato | Dejar que venzan solos (máximo `TokenTimeOut`) es más simple, pero el responsable lo descartó |
-| Cambios en `[sec].[Users]` (índice único y `LoggedOutAt`; `CompanyId` no cambia) | El correo es único por empresa y el cierre necesita una fecha por usuario | Mantener la tabla como está contradice CA2 y la aclaración sobre el cierre |
+| Columna `LoggedOutAt` en `[sec].[Users]` | El cierre necesita una fecha por usuario | Mantener la tabla como está contradice la aclaración sobre el cierre |
 | Cálculo del bloqueo a partir de `LoginAttempts` ([R8](research.md#r8-bloqueo-por-intentos-fallidos)) | FR-010 pide 10 minutos exactos desde el tercer fallo, también para cuentas inexistentes | Un contador en `Users` no cubre cuentas inexistentes y agrega otra columna |
 | `UseForwardedHeaders` en el Api | Sin él, la IP registrada sería la del Gateway (FR-011) | — |
 | Dos excepciones y el endpoint de salud nuevos en `Commons` | `CLAUDE.md` prohíbe que una spec defina su manejo de errores y exige el endpoint de salud compartido | Ponerlos en Identity contradice esas reglas |

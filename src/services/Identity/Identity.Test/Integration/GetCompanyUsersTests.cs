@@ -101,7 +101,7 @@ public sealed class GetCompanyUsersTests : ApiTestBase
   public async Task AnyAuthenticatedUserCanQueryAnotherCompanyAsync()
   {
     var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
-    await CreateUserAsync(CancellationToken.None, companyId: TestData.OtherCompanyId).ConfigureAwait(false);
+    await CreateUserAsync(CancellationToken.None, "luis@empresa.mx", TestData.OtherCompanyId).ConfigureAwait(false);
 
     var response = await GetAsync(
         $"/users?company_id={TestData.OtherCompanyId}", CancellationToken.None, token)

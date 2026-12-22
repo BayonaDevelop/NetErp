@@ -11,7 +11,7 @@ public sealed class CreateUserTests : ApiTestBase
   {
     var response = await PostAsync("/users", TestData.NewUser(), CancellationToken.None).ConfigureAwait(false);
 
-    var id = response.Body.GetProperty("id").GetInt32();
+    var id = response.Body.GetProperty("id").GetGuid();
     var context = SqlServerFixture.CreateContext();
     await using (context.ConfigureAwait(false))
     {
@@ -45,7 +45,7 @@ public sealed class CreateUserTests : ApiTestBase
   }
 
   [Test]
-  public async Task SameEmailInAnotherCompanyIsAcceptedAsync()
+  public async Task SameEmailInAnotherCompanyIsRejectedAsync()
   {
     await CreateUserAsync(CancellationToken.None).ConfigureAwait(false);
 
@@ -53,7 +53,8 @@ public sealed class CreateUserTests : ApiTestBase
         "/users", TestData.NewUser(companyId: TestData.OtherCompanyId), CancellationToken.None)
       .ConfigureAwait(false);
 
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.Created));
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
+    Assert.That(response.ErrorKeys, Is.EqualTo(["email"]));
   }
 
   [Test]

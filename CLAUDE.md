@@ -185,6 +185,9 @@ Al aprobar un plan, actualiza esta sección.
 - **Comparación de cadenas:** las cadenas se comparan con `string.Compare(a, b, StringComparison.Ordinal) == 0` (o `!= 0`) en lugar de `==` o `!=`;</br> acepta nulos y compara carácter por carácter, sin depender del idioma. Excepción: dentro de las consultas LINQ de EF Core (las que se traducen a SQL) se usa `CompareTo`.
 - Consideraciones del Gateway:
   - MUST generarse con la primera spec; las specs siguientes solo registran en él los endpoints de su `Api`
+  - Los endpoints de cada spec MUST registrarse individualmente en el `Gateway`: una ruta de `Yarp` por endpoint, con su ruta (`Path`) y su método HTTP (`Methods`)
+    - MUST NOT usarse rutas comodín que publiquen todo el `Api` (por ejemplo, `/api/v1/addresses/{**resto}`); un endpoint sin registrar no es accesible desde el `Gateway`
+    - Incluye el endpoint `health` y el documento `/openapi/<spec>/v1.json`
   - MUST generar un proyecto `Gateway.Test` para las pruebas
   - MUST exponerse como contenedor de `Docker` y admitir solo el protocolo `HTTPS`
   - Los endpoints de un `Api` MUST NOT ser accesibles directamente; siempre se accede a ellos desde el `Gateway`

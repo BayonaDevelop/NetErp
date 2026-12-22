@@ -60,9 +60,9 @@ Abre `https://localhost:8443/scalar` (o `/swagger`) y elige el documento **Ident
 | Criterio | Llamada | Resultado esperado |
 | :--- | :--- | :--- |
 | Salud | `GET /api/v1/identity/health` | 200, `self` y `database` en `Healthy` |
-| CA01 | `POST /users` con correo, contraseña válida, E y un `role_id` de HU7, sin `is_active` | 201 con `id`; HU6 muestra `is_active: true` |
-| CA02 | Repetir CA01 con el correo en mayúsculas | 400, correo repetido en la empresa |
-| CA03 | Repetir CA01 con la empresa F | 201 |
+| CA01 | `POST /users` con correo, contraseña válida, E y un `role_id` de HU7, sin `is_active` | 201 con `id` (UUID); HU6 muestra `is_active: true` |
+| CA02 | Repetir CA01 con el correo en mayúsculas | 400, correo repetido |
+| CA03 | Repetir CA01 con la empresa F | 400, correo repetido |
 | HU1 | `POST /users` con `company_id` 0, sin contraseña y `role_id` 9999 | 400 con un error por campo |
 | HU1 | `POST /users` con `company_id` "abc" | 400 de petición mal formada; no se guarda nada |
 | CA04 | `POST /login` con el usuario de CA01 | 200; `expires_in` 600; el `exp` del token, decodificado, es `iat` + 600 |
@@ -80,7 +80,7 @@ Abre `https://localhost:8443/scalar` (o `/swagger`) y elige el documento **Ident
 | HU5 | `GET /users?company_id=F` con un usuario de E | 200 con los usuarios de F |
 | CA10 | `GET /users?company_id=E` sin token | 401 sin datos |
 | CA11 | `GET /users/{id}` del usuario de CA01 | 200 con `id`, `email` e `is_active` |
-| HU6 | `GET /users/999999` | 404 |
+| HU6 | `GET /users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70` (UUID que no existe) | 404 |
 | CA12 | `GET /roles` | 200, roles por nombre |
 | SC-008 | Repetir CA05 sin `Accept-Language` y con `en-US` | Mensajes en español y en inglés |
 

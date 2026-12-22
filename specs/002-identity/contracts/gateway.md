@@ -8,7 +8,14 @@ Identity se agrega al Gateway siguiendo los pasos de "Cómo agrega su servicio u
 
 | Método y ruta | Resultado |
 | :--- | :--- |
-| `* /api/v1/identity/{**resto}` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `POST /api/v1/identity/users` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/identity/users` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/identity/users/{id}` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `POST /api/v1/identity/login` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `POST /api/v1/identity/refresh-token` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `POST /api/v1/identity/logout` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/identity/roles` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/identity/health` | Se reenvía a `identity-api` sin cambiar la ruta, el cuerpo ni los encabezados |
 | `GET /openapi/identity/v1.json` | Documento OpenAPI de Identity |
 
 `/swagger` y `/scalar` muestran también el documento `Identity v1`.

@@ -8,7 +8,7 @@ public interface IRefreshTokenRepository
 
   Task<RefreshToken?> FindByHashAsync(string tokenHash, CancellationToken cancellationToken);
 
-  Task RevokeAllAsync(int userId, DateTime revokedAt, CancellationToken cancellationToken);
+  Task RevokeAllAsync(Guid userId, DateTime revokedAt, CancellationToken cancellationToken);
 
   Task<bool> RotateAsync(int usedTokenId, RefreshToken newToken, CancellationToken cancellationToken);
 }

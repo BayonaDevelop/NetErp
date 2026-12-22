@@ -19,7 +19,7 @@ public sealed class GetUserTests : ApiTestBase
       Assert.That(
         response.Body.EnumerateObject().Select(property => property.Name),
         Is.EquivalentTo(["id", "email", "is_active"]));
-      Assert.That(response.Body.GetProperty("id").GetInt32(), Is.EqualTo(otherId));
+      Assert.That(response.Body.GetProperty("id").GetGuid(), Is.EqualTo(otherId));
       Assert.That(response.Text("email"), Is.EqualTo("luis@empresa.mx"));
       Assert.That(response.Body.GetProperty("is_active").GetBoolean(), Is.True);
     });
@@ -31,7 +31,7 @@ public sealed class GetUserTests : ApiTestBase
   {
     var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
 
-    var response = await GetAsync("/users/999999", CancellationToken.None, token, language: language)
+    var response = await GetAsync("/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70", CancellationToken.None, token, language: language)
       .ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.NotFound));
@@ -39,7 +39,7 @@ public sealed class GetUserTests : ApiTestBase
   }
 
   [Test]
-  public async Task NonNumericIdIsAMalformedRequestAsync()
+  public async Task InvalidIdIsAMalformedRequestAsync()
   {
     var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
 

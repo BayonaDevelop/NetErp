@@ -2,7 +2,7 @@ namespace Identity.Domain.Entities;
 
 public partial class User
 {
-  public int Id { get; set; }
+  public Guid Id { get; set; }
 
   public long CompanyId { get; set; }
 

@@ -21,7 +21,7 @@ public sealed class RefreshTokenRepository(IdentityDbContext context) : IRefresh
       .FirstOrDefaultAsync(token => token.TokenHash.CompareTo(tokenHash) == 0, cancellationToken)
       .ConfigureAwait(false);
 
-  public async Task RevokeAllAsync(int userId, DateTime revokedAt, CancellationToken cancellationToken) =>
+  public async Task RevokeAllAsync(Guid userId, DateTime revokedAt, CancellationToken cancellationToken) =>
     await context.RefreshTokens
       .Where(token => token.UserId == userId && token.RevokedAt == null)
       .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAt, revokedAt), cancellationToken)

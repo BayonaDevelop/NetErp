@@ -11,7 +11,7 @@ public sealed class LogoutAvailabilityTests
     using var factory = new IdentityApiFactory(
       IdentityApiFactory.UnreachableConnectionString, IdentityApiFactory.TestSigningKey, "10");
     using var client = factory.CreateClient();
-    var token = TokenForgery.Create(1, factory.Clock.GetUtcNow().UtcDateTime);
+    var token = TokenForgery.Create(Guid.CreateVersion7(), factory.Clock.GetUtcNow().UtcDateTime);
 
     var response = await ApiTestBase.SendAsync(client, HttpMethod.Get, "/roles", null, CancellationToken.None, token).ConfigureAwait(false);
 

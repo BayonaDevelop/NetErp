@@ -37,6 +37,7 @@ public sealed class GatewayRoutesTests
 
   [TestCase("/api/v1/addresses/countries?name=mex", "/api/v1/addresses/countries?name=mex")]
   [TestCase("/api/v1/addresses/7", "/api/v1/addresses/7")]
+  [TestCase("/api/v1/addresses/health", "/api/v1/addresses/health")]
   [TestCase("/openapi/addresses/v1.json", "/openapi/v1.json")]
   public async Task ForwardsTheRequestAsync(string path, string expected)
   {
@@ -102,11 +103,22 @@ public sealed class GatewayRoutesTests
   [TestCase("/openapi/v1.json")]
   [TestCase("/api/v1/business/customers")]
   [TestCase("/api/v2/addresses/countries")]
+  [TestCase("/api/v1/addresses/countries/7")]
   public async Task UnknownRoutesAreNotFoundAsync(string path)
   {
     using var response = await _client.GetAsync(path, CancellationToken.None).ConfigureAwait(false);
 
     Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+  }
+
+  [Test]
+  public async Task UnregisteredMethodsAreNotAllowedAsync()
+  {
+    using var response = await _client
+      .DeleteAsync("/api/v1/addresses/7", CancellationToken.None)
+      .ConfigureAwait(false);
+
+    Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
   }
 
   [Test]

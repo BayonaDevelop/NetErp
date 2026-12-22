@@ -69,5 +69,5 @@ public sealed partial class LoginCommandHandler(
   }
 
   [LoggerMessage(Level = LogLevel.Warning, Message = "Login blocked by lockout for user {UserId}")]
-  private static partial void LogBlockedAttempt(ILogger logger, int? userId);
+  private static partial void LogBlockedAttempt(ILogger logger, Guid? userId);
 }

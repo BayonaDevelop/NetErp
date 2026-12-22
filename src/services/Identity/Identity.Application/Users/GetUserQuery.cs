@@ -2,4 +2,4 @@ using Commons.Mediator;
 
 namespace Identity.Application.Users;
 
-public sealed record GetUserQuery(int Id) : IQuery<UserDTO>;
+public sealed record GetUserQuery(Guid Id) : IQuery<UserDTO>;

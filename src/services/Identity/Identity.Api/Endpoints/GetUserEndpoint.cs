@@ -20,9 +20,9 @@ public sealed class GetUserEndpoint : IEndpoint
       .ProducesProblem(StatusCodes.Status401Unauthorized)
       .ProducesProblem(StatusCodes.Status404NotFound)
       .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-      .WithResponseExample(StatusCodes.Status200OK, new UserDTO(1, "ana@empresa.mx", true));
+      .WithResponseExample(StatusCodes.Status200OK, new UserDTO(CreateUserEndpoint.UserIdExample, "ana@empresa.mx", true));
 
   private static async Task<Ok<UserDTO>> HandleAsync(
-    [Description(IdentityMessages.UserIdDescription)] int id, IMediator mediator, CancellationToken cancellationToken) =>
+    [Description(IdentityMessages.UserIdDescription)] Guid id, IMediator mediator, CancellationToken cancellationToken) =>
     TypedResults.Ok(await mediator.QueryAsync(new GetUserQuery(id), cancellationToken).ConfigureAwait(false));
 }

@@ -27,7 +27,7 @@ El resto de paquetes son los de [001 R1](../001-addresses/research.md#r1-version
 
 | Historia | Método y ruta | Token | Respuesta correcta |
 | :--- | :--- | :---: | :--- |
-| HU1 | `POST /api/v1/identity/users` | No | 201 con `{"id": 1}` y `Location` |
+| HU1 | `POST /api/v1/identity/users` | No | 201 con `{"id": "0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70"}` y `Location` |
 | HU2 | `POST /api/v1/identity/login` | No | 200 con los tokens |
 | HU3 | `POST /api/v1/identity/refresh-token` | No | 200 con los tokens nuevos |
 | HU4 | `POST /api/v1/identity/logout` | Sí | 204 |
@@ -46,7 +46,7 @@ El resto de paquetes son los de [001 R1](../001-addresses/research.md#r1-version
 | :--- | :--- |
 | `iss` | `neterp-identity` |
 | `aud` | `neterp` |
-| `sub` | Identificador del usuario |
+| `sub` | Identificador del usuario (UUID) |
 | `company_id` | Identificador numérico de la empresa |
 | `role` | Nombre del rol |
 | `jti` | UUID aleatorio |
@@ -158,11 +158,13 @@ El 401 del middleware de autenticación (sin token, token inválido, vencido o a
 
 - `company_id` se valida como entero positivo dentro del rango de `bigint`. En la consulta (HU5) se recibe como texto, como los identificadores padre de [001 R9](../001-addresses/research.md#r9-validación). En el cuerpo JSON (HU1 y HU2) se recibe como número: un valor no numérico impide leer el cuerpo y responde 400 de petición mal formada, igual que en el alta de direcciones.
 - El correo se valida con el formato de FluentValidation (`EmailAddress`) y un máximo de 256 caracteres, después de quitar los espacios.
-- La existencia del rol y la unicidad de correo y empresa se comprueban con reglas asíncronas que usan queries del Mediator, para devolver todos los errores juntos.
-- La unicidad también la garantiza el índice `UQ_Users_Email_CompanyId`: si dos altas simultáneas pasan la validación, la segunda falla al guardar. El repositorio reconoce el error de llave duplicada de SQL Server (2601 y 2627) y lanza `ValidationException` con el mensaje de correo repetido; si no, `CommandUnhandledExceptionHandler` lo convertiría en 503.
+- La existencia del rol y la unicidad del correo se comprueban con reglas asíncronas que usan queries del Mediator, para devolver todos los errores juntos.
+- La unicidad también la garantiza el índice `UQ_Users_Email`: si dos altas simultáneas pasan la validación, la segunda falla al guardar. El repositorio reconoce el error de llave duplicada de SQL Server (2601 y 2627) y lanza `ValidationException` con el mensaje de correo repetido; si no, `CommandUnhandledExceptionHandler` lo convertiría en 503.
 - La comparación de correos se hace en SQL con `CompareTo`, sobre la intercalación `SQL_Latin1_General_CP1_CI_AS`, que ignora mayúsculas (FR-003).
 
 En el inicio de sesión, un correo o `company_id` con formato inválido es un error de validación (400): no revela si la cuenta existe.
+
+**Identificador del usuario**: `CreateUserCommandHandler` lo genera con `Guid.CreateVersion7()`, sin paquetes adicionales y sin depender de la base.
 
 ## R12. Endpoint de salud
 
@@ -178,10 +180,17 @@ En el inicio de sesión, un correo o `company_id` con formato inválido es un er
 
 | Ruta del Gateway | Destino |
 | :--- | :--- |
-| `/api/v1/identity/{**resto}` | `http://identity-api:8080/api/v1/identity/{**resto}` |
-| `/openapi/identity/v1.json` | `http://identity-api:8080/openapi/v1.json` |
+| `POST /api/v1/identity/users` | `http://identity-api:8080/api/v1/identity/users` |
+| `GET /api/v1/identity/users` | `http://identity-api:8080/api/v1/identity/users` |
+| `GET /api/v1/identity/users/{id}` | `http://identity-api:8080/api/v1/identity/users/{id}` |
+| `POST /api/v1/identity/login` | `http://identity-api:8080/api/v1/identity/login` |
+| `POST /api/v1/identity/refresh-token` | `http://identity-api:8080/api/v1/identity/refresh-token` |
+| `POST /api/v1/identity/logout` | `http://identity-api:8080/api/v1/identity/logout` |
+| `GET /api/v1/identity/roles` | `http://identity-api:8080/api/v1/identity/roles` |
+| `GET /api/v1/identity/health` | `http://identity-api:8080/api/v1/identity/health` |
+| `GET /openapi/identity/v1.json` | `http://identity-api:8080/openapi/v1.json` |
 
-Y un documento más en `ApiDocuments` para Swagger UI y Scalar. YARP reenvía el encabezado `Authorization` sin configuración adicional. La ruta `identity-v1` declara el transform `{ "X-Forwarded": "Set" }` ([R9](#r9-dirección-ip-de-origen)).
+Y un documento más en `ApiDocuments` para Swagger UI y Scalar. YARP reenvía el encabezado `Authorization` sin configuración adicional. Cada ruta de `/api/v1/identity` declara el transform `{ "X-Forwarded": "Set" }` ([R9](#r9-dirección-ip-de-origen)).
 
 Docker Compose agrega `identity-api` (sin puertos publicados, depende de `otel-collector`) con:
 
