@@ -12,11 +12,16 @@
 
 ### Session 2026-12-20
 
-- Q: ¿Qué identifica al usuario, si la tabla `[sec].[Users]` no tiene nombre de usuario? → A: El correo es el nombre de usuario. El correo es único por empresa; la tabla se ajusta (ver Anexo A).
+- Q: ¿Qué identifica al usuario, si la tabla `[sec].[Users]` no tiene nombre de usuario? → A: El correo es el nombre de usuario. El correo es único en toda la base (cambiado el 2026-12-22; antes era único por empresa).
 - Q: ¿El bloqueo por intentos fallidos debe tomar en cuenta la dirección IP? → A: Sí. Se cuenta por cuenta y por IP de origen: 3 fallos desde una IP bloquean la cuenta solo desde esa IP.
 - Q: ¿La empresa se identifica con un UUID, como decía HU1? → A: No. `CompanyId` no se modifica: sigue siendo `bigint`, así que la empresa se identifica con un número entero.
 - Q: ¿Quién puede dar de alta usuarios y qué empresas puede consultar un usuario autenticado? → A: El alta es pública y cualquier usuario autenticado puede consultar cualquier empresa.
 - Q: Tras cerrar sesión, ¿el token de acceso emitido antes se rechaza de inmediato? → A: Sí, se rechaza de inmediato, aunque no haya vencido.
+
+### Session 2026-12-22
+
+- Q: ¿El correo es único por empresa o en toda la base? → A: En toda la base: un correo pertenece a un solo usuario, sin importar la empresa. `CompanyId` se mantiene en la tabla y en el API, pero no forma parte de la restricción única. Sustituye la respuesta del 2026-12-20.
+- Q: ¿Quién genera el identificador del usuario? → A: El API, al crear el usuario, como UUID; la base ya no lo genera. `[sec].[Users].[Id]` pasa de `int IDENTITY` a `uniqueidentifier`, y con él las columnas `UserId` que lo referencian. Los demás identificadores no cambian.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -40,13 +45,13 @@ Como usuario del API, quiero crear un usuario con correo (su nombre de usuario),
 
 **Why this priority**: Sin usuarios no hay inicio de sesión ni ninguna otra historia.
 
-**Independent Test**: Crear un usuario válido sin token y verificar que se recibe su identificador; repetir el correo en la misma empresa y verificar el rechazo.
+**Independent Test**: Crear un usuario válido sin token y verificar que se recibe su identificador; repetir el correo, en la misma empresa y en otra, y verificar el rechazo.
 
 **Acceptance Scenarios**:
 
 1. **(CA01)** **Given** existe el rol R, **When** se crea, sin token, un usuario con correo "jperez@empresa.mx", una contraseña válida, la empresa E y el rol R, sin indicar si está activo, **Then** el usuario queda guardado activo, con el rol R, y se recibe su identificador.
-2. **(CA02)** **Given** existe en la empresa E el correo "jperez@empresa.mx", **When** se crea otro usuario con ese correo en la empresa E, aunque cambien las mayúsculas, **Then** se rechaza con un error de validación que indica que el correo ya existe en la empresa.
-3. **(CA03)** **Given** existe "jperez@empresa.mx" en la empresa E, **When** se crea "jperez@empresa.mx" en la empresa F, **Then** se crea sin error.
+2. **(CA02)** **Given** existe en la empresa E el correo "jperez@empresa.mx", **When** se crea otro usuario con ese correo en la empresa E, aunque cambien las mayúsculas, **Then** se rechaza con un error de validación que indica que el correo ya existe.
+3. **(CA03)** **Given** existe "jperez@empresa.mx" en la empresa E, **When** se crea "jperez@empresa.mx" en la empresa F, **Then** se rechaza con el mismo error de validación que CA02.
 4. **Given** falta el correo, la contraseña, la empresa o el rol, **When** se intenta crear, **Then** se rechaza con un error de validación por cada dato faltante y no se guarda nada.
 5. **Given** el rol enviado no existe, **When** se intenta crear, **Then** se rechaza con un error de validación que indica que el rol no existe.
 6. **Given** el identificador de empresa es un número menor que 1 o el correo no tiene formato de correo, **When** se intenta crear, **Then** se rechaza con un error de validación por cada campo inválido.
@@ -139,7 +144,7 @@ Como usuario autenticado, quiero consultar un usuario por su identificador, para
 
 1. **(CA11)** **Given** existe el usuario U, **When** se consulta con un token válido y el identificador de U, **Then** se reciben su identificador, su correo y si está activo, solo de U.
 2. **Given** no existe un usuario con ese identificador, **When** se consulta, **Then** se recibe "no encontrado" con un mensaje traducible.
-3. **Given** el identificador no es numérico, **When** se consulta, **Then** se rechaza como petición mal formada.
+3. **Given** el identificador no es un UUID, **When** se consulta, **Then** se rechaza como petición mal formada.
 4. **Given** no se envía token o está vencido, **When** se consulta, **Then** se responde "no autorizado" sin datos.
 
 ---
@@ -164,10 +169,10 @@ Como usuario autenticado, quiero obtener la lista de roles, para elegir el rol a
 **Alta de usuarios**
 
 - Correo con espacios al inicio o al final: se quitan antes de validar y guardar.
-- Correo que solo difiere en mayúsculas de uno existente en la misma empresa: se considera repetido.
+- Correo que solo difiere en mayúsculas de uno existente, en cualquier empresa: se considera repetido.
 - Correo de más de 256 caracteres: error de validación.
 - Contraseña que no cumple la política (FR-004): error de validación que indica la regla incumplida.
-- Dos altas simultáneas con el mismo correo en la misma empresa: solo una se guarda; la otra se rechaza como repetida.
+- Dos altas simultáneas con el mismo correo, en la misma empresa o en empresas distintas: solo una se guarda; la otra se rechaza como repetida.
 - Usuario creado con activo = falso: se guarda, pero no puede iniciar sesión.
 - Alta enviada con un token de acceso, vigente o no: se atiende igual que sin token; el token se ignora.
 
@@ -200,8 +205,8 @@ Como usuario autenticado, quiero obtener la lista de roles, para elegir el rol a
 **Usuarios**
 
 - **FR-001**: Cada historia de usuario (HU1–HU7) MUST exponerse como un endpoint propio.
-- **FR-002**: El alta MUST ser pública (sin token) y exigir correo, contraseña, identificador numérico de empresa y un rol existente; el indicador de activo es opcional y por defecto verdadero. Al guardar, MUST devolver el identificador asignado.
-- **FR-003**: El correo es el nombre de usuario. La combinación de correo y empresa MUST ser única, comparando sin distinguir mayúsculas y sin los espacios al inicio y al final; el mismo correo puede existir en empresas distintas.
+- **FR-002**: El alta MUST ser pública (sin token) y exigir correo, contraseña, identificador numérico de empresa y un rol existente; el indicador de activo es opcional y por defecto verdadero. Al guardar, el API MUST generar el identificador del usuario (UUID) y devolverlo; quien llama no lo envía.
+- **FR-003**: El correo es el nombre de usuario. El correo MUST ser único en toda la base, comparando sin distinguir mayúsculas y sin los espacios al inicio y al final; el mismo correo no puede repetirse, ni siquiera en empresas distintas.
 - **FR-004**: La contraseña MUST tener entre 8 y 128 caracteres, con al menos una mayúscula, una minúscula y un dígito. MUST guardarse solo de forma irreversible (hash) y nunca devolverse ni registrarse en la telemetría.
 - **FR-005**: Cada usuario MUST tener exactamente un rol al crearse.
 
@@ -299,16 +304,17 @@ Referencia entregada con la descripción. Base: SQL Server, esquema `sec`.
 
 ### `[sec].[Users]` (usuarios)
 
-Ajustes acordados el 2026-12-20 sobre la estructura entregada:
+Ajustes acordados sobre la estructura entregada:
 
-- `UQ_Users_Email` (correo único en toda la base) se sustituye por `UQ_Users_Email_CompanyId` (correo único por empresa).
+- `UQ_Users_Email` (correo único en toda la base) se conserva como se entregó. El 2026-12-22 se descartó sustituirla por `UQ_Users_Email_CompanyId`.
+- `Id` pasa de `int IDENTITY(1,1)` a `uniqueidentifier`, sin `IDENTITY`: el valor lo genera el API (2026-12-22). `UserId` cambia igual en `UserRoles`, `LoginAttempts` y `RefreshTokens`.
 - Se agrega `LoggedOutAt`, la fecha del último cierre de sesión, para rechazar los tokens de acceso emitidos antes (FR-015).
 
 | Columna | Tipo | Nulo | Restricciones / Claves | Default | Notas |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| `Id` | `int` | NO | `PK CLUSTERED` (`PK__Users__3214EC07EA587A22`), `IDENTITY(1,1)` | — | Identificador del usuario |
-| `CompanyId` | `bigint` | NO | `UQ NONCLUSTERED` (`UQ_Users_Email_CompanyId`, con `Email`) | — | Empresa; posible FK (no declarada). Su tipo no cambia |
-| `Email` | `nvarchar(256)` | NO | `UQ NONCLUSTERED` (`UQ_Users_Email_CompanyId`, con `CompanyId`) | — | Correo y nombre de usuario; único por empresa. Antes `UQ_Users_Email` |
+| `Id` | `uniqueidentifier` | NO | `PK CLUSTERED` | — | Identificador del usuario; lo genera el API |
+| `CompanyId` | `bigint` | NO | — | — | Empresa; posible FK (no declarada). Su tipo no cambia |
+| `Email` | `nvarchar(256)` | NO | `UQ NONCLUSTERED` (`UQ_Users_Email`) | — | Correo y nombre de usuario; único en toda la base |
 | `LoggedOutAt` | `datetime2(7)` | SÍ | — | — | Nueva. Fecha UTC del último cierre de sesión |
 | `PasswordHash` | `nvarchar(max)` | NO | — | — | Hash de la contraseña |
 | `IsActive` | `bit` | NO | `DF` (`DF__Users__IsActive__0F2D40CE`) | `((1))` | Activo |
@@ -327,7 +333,7 @@ Ajustes acordados el 2026-12-20 sobre la estructura entregada:
 
 | Columna | Tipo | Nulo | Restricciones / Claves | Default | Notas |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| `UserId` | `int` | NO | `PK CLUSTERED` (`PK_UserRoles`), `FK` (`FK_UserRoles_Users`) | — | `[sec].[Users]([Id])`, `ON DELETE CASCADE` |
+| `UserId` | `uniqueidentifier` | NO | `PK CLUSTERED` (`PK_UserRoles`), `FK` (`FK_UserRoles_Users`) | — | `[sec].[Users]([Id])`, `ON DELETE CASCADE` |
 | `RoleId` | `int` | NO | `PK CLUSTERED` (`PK_UserRoles`), `FK` (`FK_UserRoles_Roles`) | — | `[sec].[Roles]([Id])`, `ON DELETE CASCADE` |
 
 ### `[sec].[LoginAttempts]` (intentos de inicio de sesión)
@@ -335,7 +341,7 @@ Ajustes acordados el 2026-12-20 sobre la estructura entregada:
 | Columna | Tipo | Nulo | Restricciones / Claves | Default | Notas |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `Id` | `int` | NO | `PK CLUSTERED`, `IDENTITY(1,1)` | — | — |
-| `UserId` | `int` | SÍ | `FK` (`FK_LoginAttempts_Users`) | — | `[sec].[Users]([Id])`, `ON DELETE SET NULL` |
+| `UserId` | `uniqueidentifier` | SÍ | `FK` (`FK_LoginAttempts_Users`) | — | `[sec].[Users]([Id])`, `ON DELETE SET NULL` |
 | `Email` | `nvarchar(256)` | NO | — | — | Cuenta del intento |
 | `Success` | `bit` | NO | — | — | — |
 | `AttemptedAt` | `datetime2(7)` | NO | `DF` | `sysutcdatetime()` | — |
@@ -346,7 +352,7 @@ Ajustes acordados el 2026-12-20 sobre la estructura entregada:
 | Columna | Tipo | Nulo | Restricciones / Claves | Default | Notas |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `Id` | `int` | NO | `PK CLUSTERED`, `IDENTITY(1,1)` | — | — |
-| `UserId` | `int` | NO | `FK` (`FK_RefreshTokens_Users`) | — | `[sec].[Users]([Id])`, `ON DELETE CASCADE` |
+| `UserId` | `uniqueidentifier` | NO | `FK` (`FK_RefreshTokens_Users`) | — | `[sec].[Users]([Id])`, `ON DELETE CASCADE` |
 | `TokenHash` | `nvarchar(256)` | NO | `UQ NONCLUSTERED` (`UQ_RefreshTokens_TokenHash`) | — | — |
 | `ExpiresAt` | `datetime2(7)` | NO | — | — | — |
 | `RevokedAt` | `datetime2(7)` | SÍ | — | — | — |

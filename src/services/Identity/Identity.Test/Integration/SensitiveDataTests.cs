@@ -90,7 +90,7 @@ public sealed class SensitiveDataTests
     [
       created,
       await ApiTestBase.SendAsync(client, HttpMethod.Get, $"/users?company_id={TestData.CompanyId}", null, CancellationToken.None, accessToken).ConfigureAwait(false),
-      await ApiTestBase.SendAsync(client, HttpMethod.Get, $"/users/{created.Body.GetProperty("id").GetInt32()}", null, CancellationToken.None, accessToken).ConfigureAwait(false),
+      await ApiTestBase.SendAsync(client, HttpMethod.Get, $"/users/{created.Body.GetProperty("id").GetGuid()}", null, CancellationToken.None, accessToken).ConfigureAwait(false),
       await ApiTestBase.SendAsync(client, HttpMethod.Get, "/roles", null, CancellationToken.None, accessToken).ConfigureAwait(false)
     ];
 

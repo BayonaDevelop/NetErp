@@ -1,4 +1,3 @@
-using System.Globalization;
 using Identity.Application.Security;
 using Identity.Domain.Entities;
 using Microsoft.Extensions.Options;
@@ -17,7 +16,7 @@ public sealed class AccessTokenIssuer(IOptions<TokenSettings> options, TimeProvi
     var now = clock.GetUtcNow().UtcDateTime;
     Dictionary<string, object> claims = new()
     {
-      [JwtRegisteredClaimNames.Sub] = user.Id.ToString(CultureInfo.InvariantCulture),
+      [JwtRegisteredClaimNames.Sub] = user.Id.ToString(),
       [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
       [TokenNames.CompanyIdClaim] = user.CompanyId
     };

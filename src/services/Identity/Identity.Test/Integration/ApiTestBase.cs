@@ -52,7 +52,7 @@ public abstract class ApiTestBase
     await SendAsync(_client, HttpMethod.Post, path, json, cancellationToken, null, null, language)
       .ConfigureAwait(false);
 
-  protected async Task<int> CreateUserAsync(
+  protected async Task<Guid> CreateUserAsync(
     CancellationToken cancellationToken, string email = TestData.Email, long companyId = TestData.CompanyId,
     int roleId = TestData.SellerRoleId)
   {
@@ -60,7 +60,7 @@ public abstract class ApiTestBase
         "/users", TestData.NewUser(email, companyId: companyId, roleId: roleId), cancellationToken)
       .ConfigureAwait(false);
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.Created), response.Body.ToString());
-    return response.Body.GetProperty("id").GetInt32();
+    return response.Body.GetProperty("id").GetGuid();
   }
 
   protected async Task<TokensResponse> LoginAsync(

@@ -22,7 +22,7 @@
     <value>The email cannot exceed 256 characters.</value>
   </data>
   <data name="EmailAlreadyExists" xml:space="preserve">
-    <value>A user with that email already exists in the company.</value>
+    <value>A user with that email already exists.</value>
   </data>
   <data name="PasswordRequired" xml:space="preserve">
     <value>The password is required.</value>
@@ -82,7 +82,7 @@
     <value>Create a user</value>
   </data>
   <data name="CreateUserDescription" xml:space="preserve">
-    <value>Creates a user with its role. No token required. The email is unique per company.</value>
+    <value>Creates a user with its role. No token required. The email is unique across all companies.</value>
   </data>
   <data name="LoginSummary" xml:space="preserve">
     <value>Log in</value>

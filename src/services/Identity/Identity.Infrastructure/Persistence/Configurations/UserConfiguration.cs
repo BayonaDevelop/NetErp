@@ -13,8 +13,6 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
     builder.ToTable("Users");
     builder.HasKey(user => user.Id);
     builder.Property(user => user.Email).HasMaxLength(EmailMaximumLength);
-    builder.HasIndex(user => new { user.Email, user.CompanyId })
-      .IsUnique()
-      .HasDatabaseName("UQ_Users_Email_CompanyId");
+    builder.HasIndex(user => user.Email).IsUnique().HasDatabaseName("UQ_Users_Email");
   }
 }

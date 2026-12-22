@@ -15,10 +15,8 @@ public sealed class CreateUserValidator : AbstractValidator<CreateUserDTO>
   {
     RuleFor(user => user.Email)
       .MustBeEmail(localizer)
-      .MustAsync(async (user, email, cancellationToken) =>
-        user.CompanyId is not > 0
-        || !await mediator.QueryAsync(new EmailExistsQuery(email!, user.CompanyId.Value), cancellationToken)
-          .ConfigureAwait(false))
+      .MustAsync(async (email, cancellationToken) =>
+        !await mediator.QueryAsync(new EmailExistsQuery(email!), cancellationToken).ConfigureAwait(false))
       .WithMessage(_ => localizer[IdentityMessages.EmailAlreadyExists]);
 
     RuleFor(user => user.Password)

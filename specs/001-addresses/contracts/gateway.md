@@ -8,12 +8,23 @@ El Gateway es el único punto de entrada de NetErp: `https://localhost:8443`.
 
 | Método y ruta | Resultado |
 | :--- | :--- |
-| `* /api/v1/addresses/{**resto}` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/countries` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/states` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/municipalities` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/localities` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/settlement-types` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/settlements` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/streets` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `POST /api/v1/addresses` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/{id}` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
+| `GET /api/v1/addresses/health` | Se reenvía a `addresses-api` sin cambiar la ruta, el cuerpo ni los encabezados |
 | `GET /openapi/addresses/v1.json` | Documento OpenAPI de Addresses |
 | `GET /swagger` | Swagger UI con los documentos de todas las specs |
 | `GET /scalar` | Scalar con los documentos de todas las specs |
 
-La versión va en el segmento `/v` de la ruta. Una versión nueva de un servicio agrega su propia ruta, por ejemplo `/api/v2/addresses/{**resto}`.
+La versión va en el segmento `/v` de la ruta. Una versión nueva de un servicio agrega sus propias rutas, por ejemplo `GET /api/v2/addresses/countries`.
+
+Cada endpoint se registra con su propia ruta y su método HTTP; no hay rutas comodín. Una ruta sin registrar responde 404 y un método sin registrar en una ruta existente, 405; ninguno llega al servicio.
 
 ## Garantías
 
@@ -35,6 +46,6 @@ La versión va en el segmento `/v` de la ruta. Una versión nueva de un servicio
 
 ## Cómo agrega su servicio una spec nueva
 
-1. Dos rutas y un clúster en la configuración de YARP: `/api/v1/<spec>/{**resto}` y `/openapi/<spec>/v1.json`.
+1. En la configuración de YARP, un clúster, una ruta por endpoint (`Path` y `Methods`), incluido `GET /api/v1/<spec>/health`, y la ruta `GET /openapi/<spec>/v1.json`. Las rutas se agregan también a la lista de `RouteRegistrationTests`.
 2. Su documento en la lista de Swagger UI y Scalar.
 3. Su contenedor en Docker Compose, sin publicar puertos y con `Observability__OtlpEndpoint`.

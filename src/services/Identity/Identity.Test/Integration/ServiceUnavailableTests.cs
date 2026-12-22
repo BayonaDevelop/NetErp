@@ -35,11 +35,11 @@ public sealed class ServiceUnavailableTests
   }
 
   [TestCase("/roles")]
-  [TestCase("/users/1")]
+  [TestCase("/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70")]
   [TestCase("/users?company_id=1")]
   public async Task QueriesAreUnavailableWithoutDatabaseAsync(string path)
   {
-    var token = TokenForgery.Create(1, _factory.Clock.GetUtcNow().UtcDateTime);
+    var token = TokenForgery.Create(Guid.CreateVersion7(), _factory.Clock.GetUtcNow().UtcDateTime);
 
     var response = await ApiTestBase.SendAsync(
         _client, HttpMethod.Get, path, null, CancellationToken.None, token, language: "en-US")

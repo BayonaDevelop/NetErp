@@ -2,7 +2,7 @@ namespace Identity.Domain.Entities;
 
 public partial class UserRole
 {
-  public int UserId { get; set; }
+  public Guid UserId { get; set; }
 
   public int RoleId { get; set; }
 

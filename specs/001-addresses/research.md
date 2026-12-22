@@ -142,11 +142,20 @@ Imágenes: `mcr.microsoft.com/dotnet/sdk:11.0` (solo para compilar), `mcr.micros
 
 | Ruta del Gateway | Destino |
 | :--- | :--- |
-| `/api/v1/addresses/{**resto}` | `http://addresses-api:8080/api/v1/addresses/{**resto}` |
-| `/openapi/addresses/v1.json` | `http://addresses-api:8080/openapi/v1.json` |
+| `GET /api/v1/addresses/countries` | `http://addresses-api:8080/api/v1/addresses/countries` |
+| `GET /api/v1/addresses/states` | `http://addresses-api:8080/api/v1/addresses/states` |
+| `GET /api/v1/addresses/municipalities` | `http://addresses-api:8080/api/v1/addresses/municipalities` |
+| `GET /api/v1/addresses/localities` | `http://addresses-api:8080/api/v1/addresses/localities` |
+| `GET /api/v1/addresses/settlement-types` | `http://addresses-api:8080/api/v1/addresses/settlement-types` |
+| `GET /api/v1/addresses/settlements` | `http://addresses-api:8080/api/v1/addresses/settlements` |
+| `GET /api/v1/addresses/streets` | `http://addresses-api:8080/api/v1/addresses/streets` |
+| `POST /api/v1/addresses` | `http://addresses-api:8080/api/v1/addresses` |
+| `GET /api/v1/addresses/{id}` | `http://addresses-api:8080/api/v1/addresses/{id}` |
+| `GET /api/v1/addresses/health` | `http://addresses-api:8080/api/v1/addresses/health` |
+| `GET /openapi/addresses/v1.json` | `http://addresses-api:8080/openapi/v1.json` |
 | `/swagger` y `/scalar` | Interfaz de documentación del propio Gateway |
 
-**Rationale**: es la configuración mínima de YARP; una spec nueva solo agrega rutas. El Api no publica puertos en Docker Compose, lo que cumple SC-008.
+**Rationale**: una ruta por endpoint, con su método, publica solo lo que está registrado, como pide `CLAUDE.md`; una spec nueva solo agrega sus rutas. El Api no publica puertos en Docker Compose, lo que cumple SC-008.
 
 **Certificado**: se exporta el de desarrollo a `src/infrastructure/config/certs/certificado.pfx`, como pide `CLAUDE.md`; `.gitignore` ya lo excluye (`*.pfx`). Es una excepción a la regla general de `config/[nombre del contenedor]`. Su contraseña es el secret `KerstelPassword` del proyecto Gateway: 32 bytes aleatorios en base64, generados en cada equipo. Si se genera otra, hay que exportar de nuevo el certificado, porque el archivo anterior ya no se puede abrir con ella. Docker Compose monta `src/infrastructure/config/certs` en `/https`, en solo lectura, y define `Kestrel__Certificates__Default__Path=/https/certificado.pfx`.
 

@@ -113,9 +113,9 @@ public sealed class LoginTests : ApiTestBase
       attempts.Select(attempt => (attempt.UserId, attempt.Email, attempt.Success, attempt.AttemptedAt, attempt.IpAddress)),
       Is.EqualTo(
       [
-        ((int?)userId, TestData.Email, false, now, "10.1.1.1"),
-        ((int?)null, "nadie@empresa.mx", false, now, "10.1.1.2"),
-        ((int?)userId, TestData.Email, true, now, "10.1.1.3")
+        ((Guid?)userId, TestData.Email, false, now, "10.1.1.1"),
+        ((Guid?)null, "nadie@empresa.mx", false, now, "10.1.1.2"),
+        ((Guid?)userId, TestData.Email, true, now, "10.1.1.3")
       ]));
   }
 }

@@ -6,15 +6,15 @@ public interface IUserRepository
 {
   Task AddAsync(User user, CancellationToken cancellationToken);
 
-  Task<bool> EmailExistsAsync(string email, long companyId, CancellationToken cancellationToken);
+  Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 
   Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken);
 
-  Task<User?> FindByIdAsync(int id, CancellationToken cancellationToken);
+  Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 
-  Task<SessionState?> GetSessionStateAsync(int id, CancellationToken cancellationToken);
+  Task<SessionState?> GetSessionStateAsync(Guid id, CancellationToken cancellationToken);
 
-  Task LogoutAsync(int id, DateTime loggedOutAt, CancellationToken cancellationToken);
+  Task LogoutAsync(Guid id, DateTime loggedOutAt, CancellationToken cancellationToken);
 
   Task<PagedResult<User>> ListByCompanyAsync(
     long companyId, int page, int pageSize, CancellationToken cancellationToken);

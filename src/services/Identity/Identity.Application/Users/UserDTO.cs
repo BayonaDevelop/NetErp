@@ -1,3 +1,3 @@
 namespace Identity.Application.Users;
 
-public sealed record UserDTO(int Id, string Email, bool IsActive);
+public sealed record UserDTO(Guid Id, string Email, bool IsActive);

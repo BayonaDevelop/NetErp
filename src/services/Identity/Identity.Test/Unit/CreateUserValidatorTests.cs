@@ -106,11 +106,23 @@ public sealed class CreateUserValidatorTests
   }
 
   [Test]
-  public async Task EmailMustBeUniqueInTheCompanyAsync()
+  public async Task EmailMustBeUniqueAsync()
   {
     var errors = await ValidateAsync(ValidUser, emailExists: true).ConfigureAwait(false);
 
     Assert.That(errors, Is.EqualTo([("Email", Message(IdentityMessages.EmailAlreadyExists))]));
+  }
+
+  [Test]
+  public async Task RepeatedEmailIsReportedEvenWithAnInvalidCompanyAsync()
+  {
+    var errors = await ValidateAsync(ValidUser with { CompanyId = 0 }, emailExists: true).ConfigureAwait(false);
+
+    Assert.That(errors, Is.EquivalentTo(
+    [
+      ("Email", Message(IdentityMessages.EmailAlreadyExists)),
+      ("CompanyId", Message(IdentityMessages.CompanyIdNotPositive))
+    ]));
   }
 
   private static async Task<List<(string Property, string Message)>> ValidateAsync(

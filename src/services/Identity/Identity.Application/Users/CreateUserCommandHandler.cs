@@ -13,6 +13,7 @@ public sealed class CreateUserCommandHandler(IUserRepository repository, IPasswo
     var request = command.User;
     var user = new User
     {
+      Id = Guid.CreateVersion7(),
       Email = request.Email!,
       PasswordHash = passwords.Hash(request.Password!),
       CompanyId = request.CompanyId!.Value,

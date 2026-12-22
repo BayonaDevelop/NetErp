@@ -38,6 +38,7 @@ public sealed class IdentityRoutesTests
   [TestCase("/api/v1/identity/roles", "/api/v1/identity/roles")]
   [TestCase("/api/v1/identity/users?company_id=1", "/api/v1/identity/users?company_id=1")]
   [TestCase("/api/v1/identity/users/7", "/api/v1/identity/users/7")]
+  [TestCase("/api/v1/identity/health", "/api/v1/identity/health")]
   [TestCase("/openapi/identity/v1.json", "/openapi/v1.json")]
   public async Task ForwardsTheRequestWithItsTokenAsync(string path, string expected)
   {
@@ -69,16 +70,28 @@ public sealed class IdentityRoutesTests
     Assert.That(received.Body, Does.Contain("ana@empresa.mx"));
   }
 
-  [Test]
-  public async Task ReplacesTheForwardedForSentByTheCallerAsync()
+  [TestCase("/api/v1/identity/login")]
+  [TestCase("/api/v1/identity/users")]
+  [TestCase("/api/v1/identity/refresh-token")]
+  [TestCase("/api/v1/identity/logout")]
+  public async Task ReplacesTheForwardedForSentByTheCallerAsync(string path)
   {
-    using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/identity/login");
+    using var request = new HttpRequestMessage(HttpMethod.Post, path);
     request.Headers.Add("X-Forwarded-For", "1.2.3.4");
 
     using var response = await _client.SendAsync(request, CancellationToken.None).ConfigureAwait(false);
 
     var received = await ReadAsync(response).ConfigureAwait(false);
     Assert.That(received.ForwardedFor, Does.Not.Contain("1.2.3.4"));
+  }
+
+  [TestCase("/api/v1/identity/unknown")]
+  [TestCase("/api/v1/identity/users/7/roles")]
+  public async Task UnregisteredRoutesAreNotFoundAsync(string path)
+  {
+    using var response = await _client.GetAsync(path, CancellationToken.None).ConfigureAwait(false);
+
+    Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
   }
 
   [Test]
