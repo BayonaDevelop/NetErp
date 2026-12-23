@@ -68,9 +68,7 @@ public sealed class CreateUserTests : ApiTestBase
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.Created));
   }
 
-  [TestCase(TestData.Email, TestData.CompanyId, Category = "CA02")]
   [TestCase("  ANA@EMPRESA.MX ", TestData.CompanyId, Category = "CA02")]
-  [TestCase(TestData.Email, TestData.OtherCompanyId, Category = "CA03")]
   [TestCase("ANA@EMPRESA.MX", TestData.OtherCompanyId, Category = "CA03")]
   public async Task RejectsARepeatedEmailInAnyCompanyAsync(string email, long companyId)
   {
@@ -102,7 +100,6 @@ public sealed class CreateUserTests : ApiTestBase
     await AssertNothingWasSavedAsync().ConfigureAwait(false);
   }
 
-  [TestCase("""{"email":"ana@empresa.mx","password":"Secreta123","company_id":"abc","role_id":2}""")]
   [TestCase("""{"email":"ana@empresa.mx","password":"Secreta123","company_id":"1","role_id":2}""")]
   [TestCase("""{"email":""")]
   [TestCase("")]

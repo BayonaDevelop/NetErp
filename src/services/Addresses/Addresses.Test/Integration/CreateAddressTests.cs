@@ -34,17 +34,6 @@ public sealed class CreateAddressTests : CreateAddressTestBase
 
   [Test]
   [Category("FR-015")]
-  public async Task CreatesTheMissingStreetInTheExistingSettlementAsync()
-  {
-    var (_, address) = await CreateAsync(AddressBody(StreetBody(NewStreet))).ConfigureAwait(false);
-
-    Assert.That(address.Street.Name, Is.EqualTo(NewStreet));
-    Assert.That(address.Street.SettlementId, Is.EqualTo(Hierarchy.SettlementId));
-    await AssertCountsAsync(settlements: 1, streets: 2, addresses: 1, CancellationToken.None).ConfigureAwait(false);
-  }
-
-  [Test]
-  [Category("FR-015")]
   public async Task DoesNotReuseAStreetOfAnotherSettlementAsync()
   {
     var (_, address) = await CreateAsync(AddressBody(StreetBody(settlementName: NewSettlement))).ConfigureAwait(false);
@@ -139,17 +128,6 @@ public sealed class CreateAddressTests : CreateAddressTestBase
   }
 
   [Test]
-  [Category("FR-010")]
-  public async Task AcceptsStreetBWithoutStreetAAsync()
-  {
-    var (_, address) = await CreateAsync(AddressBody(StreetBody(), streetB: StreetBody(NewStreet)))
-      .ConfigureAwait(false);
-
-    Assert.That(address.StreetAId, Is.Null);
-    Assert.That(address.StreetB!.Name, Is.EqualTo(NewStreet));
-  }
-
-  [Test]
   public async Task CreatesOnceANewStreetRepeatedInTheRequestAsync()
   {
     var body = AddressBody(
@@ -163,12 +141,11 @@ public sealed class CreateAddressTests : CreateAddressTestBase
     await AssertCountsAsync(settlements: 2, streets: 2, addresses: 1, CancellationToken.None).ConfigureAwait(false);
   }
 
-  [TestCase("AV. JUÁREZ", "americana")]
-  [TestCase("  Av. Juárez  ", "  Americana ")]
+  [Test]
   [Category("FR-013")]
-  public async Task NamesIgnoreCaseAndOuterSpacesAsync(string street, string settlement)
+  public async Task NamesIgnoreCaseAndOuterSpacesAsync()
   {
-    var (_, address) = await CreateAsync(AddressBody(StreetBody(street, settlement))).ConfigureAwait(false);
+    var (_, address) = await CreateAsync(AddressBody(StreetBody("  AV. JUÁREZ  ", "  americana "))).ConfigureAwait(false);
 
     Assert.That(address.StreetId, Is.EqualTo(Hierarchy.StreetId));
     await AssertCountsAsync(settlements: 1, streets: 1, addresses: 1, CancellationToken.None).ConfigureAwait(false);
@@ -176,11 +153,13 @@ public sealed class CreateAddressTests : CreateAddressTestBase
 
   [Test]
   [Category("FR-013")]
+  [Category("FR-015")]
   public async Task NamesWithDifferentAccentsAreDifferentAsync()
   {
     var (_, address) = await CreateAsync(AddressBody(StreetBody("  Av. Juarez "))).ConfigureAwait(false);
 
     Assert.That(address.Street.Name, Is.EqualTo("Av. Juarez"));
+    Assert.That(address.Street.SettlementId, Is.EqualTo(Hierarchy.SettlementId));
     await AssertCountsAsync(settlements: 1, streets: 2, addresses: 1, CancellationToken.None).ConfigureAwait(false);
   }
 

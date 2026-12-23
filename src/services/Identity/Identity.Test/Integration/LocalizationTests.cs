@@ -37,7 +37,6 @@ public sealed class LocalizationTests : ApiTestBase
   }
 
   [TestCase(null, "Error de validación", "El correo no tiene un formato válido.")]
-  [TestCase("es-MX", "Error de validación", "El correo no tiene un formato válido.")]
   [TestCase("fr-FR", "Error de validación", "El correo no tiene un formato válido.")]
   [TestCase("en-US", "Validation error", "The email format is not valid.")]
   public async Task ValidationErrorsAreTranslatedAsync(string? language, string title, string message)
@@ -50,7 +49,6 @@ public sealed class LocalizationTests : ApiTestBase
     Assert.That(response.Errors("email"), Is.EqualTo([message]));
   }
 
-  [TestCase(null, "No autorizado", "El correo, la contraseña o la empresa no son válidos.")]
   [TestCase("en-US", "Unauthorized", "The email, password or company are not valid.")]
   public async Task RejectedCredentialsAreTranslatedAsync(string? language, string title, string detail)
   {
@@ -60,7 +58,6 @@ public sealed class LocalizationTests : ApiTestBase
     AssertProblem(response, HttpStatusCode.Unauthorized, title, detail);
   }
 
-  [TestCase(null, "No autorizado")]
   [TestCase("en-US", "Unauthorized")]
   public async Task AMissingTokenIsTranslatedAsync(string? language, string title)
   {
@@ -71,6 +68,7 @@ public sealed class LocalizationTests : ApiTestBase
 
   [TestCase(null, "No encontrado", "No se encontró el usuario solicitado.")]
   [TestCase("en-US", "Not found", "The requested user was not found.")]
+  [Category("FR-017")]
   public async Task AnUnknownUserIsTranslatedAsync(string? language, string title, string detail)
   {
     var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);

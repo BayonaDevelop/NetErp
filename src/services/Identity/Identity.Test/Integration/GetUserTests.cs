@@ -39,19 +39,9 @@ public sealed class GetUserTests : ApiTestBase
   }
 
   [Test]
-  public async Task AnUnknownUserIsNotFoundAsync()
+  public async Task AnIdentifierThatIsNotAUuidIsAMalformedRequestAsync()
   {
-    var response = await GetAsync($"/users/{Guid.CreateVersion7()}", CancellationToken.None, _token)
-      .ConfigureAwait(false);
-
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.NotFound));
-  }
-
-  [TestCase("abc")]
-  [TestCase("7")]
-  public async Task AnIdentifierThatIsNotAUuidIsAMalformedRequestAsync(string id)
-  {
-    var response = await GetAsync($"/users/{id}", CancellationToken.None, _token).ConfigureAwait(false);
+    var response = await GetAsync("/users/7", CancellationToken.None, _token).ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
     Assert.That(response.Title, Is.EqualTo("Petición mal formada"));

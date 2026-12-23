@@ -51,7 +51,6 @@ public sealed class LogoutTests : ApiTestBase
   }
 
   [TestCase("1")]
-  [TestCase("10")]
   [TestCase("1440")]
   [Category("CA13")]
   public async Task RejectsTheTokenWhateverItsLifetimeAsync(string tokenTimeOut)

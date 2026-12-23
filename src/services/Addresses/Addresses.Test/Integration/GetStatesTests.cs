@@ -55,16 +55,15 @@ public sealed class GetStatesTests : ChildCatalogTestBase
     Assert.That(response.Names, Is.EqualTo(["Jalisco"]));
   }
 
-  [TestCase("99999999999")]
-  [TestCase("-99999999999")]
+  [TestCase("", "El identificador del país es obligatorio.")]
+  [TestCase("99999999999", "El identificador está fuera del rango permitido.")]
   [Category("FR-007")]
-  public async Task RejectsACountryLargerThanItsColumnAsync(string countryId)
+  public async Task RejectsAnEmptyOrTooLargeCountryAsync(string countryId, string message)
   {
     var response = await GetAsync($"{Path}?{ParentParameter}={countryId}", CancellationToken.None)
       .ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
-    Assert.That(
-      response.FirstError(ParentParameter), Is.EqualTo("El identificador está fuera del rango permitido."));
+    Assert.That(response.FirstError(ParentParameter), Is.EqualTo(message));
   }
 }

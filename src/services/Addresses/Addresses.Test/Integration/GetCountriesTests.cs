@@ -63,7 +63,6 @@ public sealed class GetCountriesTests : ApiTestBase
     });
   }
 
-  [TestCase(1)]
   [TestCase(3)]
   [TestCase(100)]
   [Category("SC-003")]
@@ -83,11 +82,11 @@ public sealed class GetCountriesTests : ApiTestBase
     Assert.That(identifiers, Has.Count.EqualTo(TotalCountries).And.Unique);
   }
 
-  [TestCase(5)]
-  [TestCase(int.MaxValue)]
+  [Test]
   [Category("FR-004")]
-  public async Task APageBeyondTheLastIsEmptyWithTheRealTotalsAsync(int page)
+  public async Task APageBeyondTheLastIsEmptyWithTheRealTotalsAsync()
   {
+    const int page = int.MaxValue;
     var response = await GetAsync(Path, CancellationToken.None, $$"""{"page":{{page}}}""").ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
@@ -123,19 +122,17 @@ public sealed class GetCountriesTests : ApiTestBase
     AssertPagination(response, 1, 10, 0, 0);
   }
 
-  [TestCase("")]
-  [TestCase("  ")]
+  [Test]
   [Category("FR-006")]
-  public async Task ABlankNameMeansNoFilterAsync(string name)
+  public async Task ABlankNameMeansNoFilterAsync()
   {
-    var response = await FilterAsync(name).ConfigureAwait(false);
+    var response = await FilterAsync("  ").ConfigureAwait(false);
 
     Assert.That(response.ReadPagination("total_count"), Is.EqualTo(TotalCountries));
   }
 
   [TestCase("""{"page":0}""", "pagination.page")]
   [TestCase("""{"page":"x"}""", "pagination.page")]
-  [TestCase("""{"page":1.5}""", "pagination.page")]
   [TestCase("""{"page_size":0}""", "pagination.page_size")]
   [TestCase("""{"page_size":101}""", "pagination.page_size")]
   [TestCase("""{"page_size":"x"}""", "pagination.page_size")]

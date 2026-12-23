@@ -7,13 +7,12 @@ namespace Identity.Test.Integration;
 [Category("FR-003")]
 public sealed class CreateUserConcurrencyTests : ApiTestBase
 {
-  [TestCase(TestData.CompanyId)]
-  [TestCase(TestData.OtherCompanyId)]
-  public async Task OnlyOneOfTwoSimultaneousSignUpsIsAcceptedAsync(long secondCompanyId)
+  [Test]
+  public async Task OnlyOneOfTwoSimultaneousSignUpsIsAcceptedAsync()
   {
     var responses = await Task.WhenAll(
         PostAsync("/users", TestData.NewUser(), CancellationToken.None),
-        PostAsync("/users", TestData.NewUser(companyId: secondCompanyId), CancellationToken.None))
+        PostAsync("/users", TestData.NewUser(companyId: TestData.OtherCompanyId), CancellationToken.None))
       .ConfigureAwait(false);
 
     Assert.That(

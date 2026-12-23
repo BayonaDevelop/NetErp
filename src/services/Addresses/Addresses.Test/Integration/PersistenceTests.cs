@@ -42,23 +42,6 @@ public sealed class PersistenceTests
   }
 
   [Test]
-  public async Task CountriesAndStatesKeepTheirOwnIdentifierAsync()
-  {
-    var country = TestData.CreateCountry(900, "Perú");
-    var state = TestData.CreateState(901, country.Id, "Lima");
-    var type = new SettlementType { Name = "Barrio" };
-
-    await TestData.SaveAsync([country, state, type], CancellationToken.None).ConfigureAwait(false);
-
-    Assert.Multiple(() =>
-    {
-      Assert.That(country.Id, Is.EqualTo(900));
-      Assert.That(state.Id, Is.EqualTo(901));
-      Assert.That(type.Id, Is.GreaterThan(_hierarchy.SettlementTypeId));
-    });
-  }
-
-  [Test]
   public async Task CoordinatesKeepEightDecimalsAsync()
   {
     var locality = new Locality

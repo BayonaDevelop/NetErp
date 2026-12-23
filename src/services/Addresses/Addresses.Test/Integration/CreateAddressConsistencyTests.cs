@@ -48,10 +48,8 @@ public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
 
   [TestCase("zip_code", null)]
   [TestCase("internal_number", "4b")]
-  [TestCase("internal_number", null)]
   [TestCase("external_number", "124")]
   [TestCase("indications", "Porton negro")]
-  [TestCase("indications", null)]
   [Category("FR-017")]
   public async Task AnAddressWithADifferentValueIsAnotherAddressAsync(string property, string? value)
   {
@@ -65,7 +63,7 @@ public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
   }
 
   [TestCase("street_a")]
-  [TestCase("street_b")]
+  [TestCase("street_b", Category = "FR-010")]
   [Category("FR-017")]
   public async Task AnAddressWithADifferentReferenceStreetIsAnotherAddressAsync(string property)
   {

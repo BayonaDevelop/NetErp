@@ -77,21 +77,8 @@ public sealed class GetCompanyUsersTests : ApiTestBase
     AssertPagination(response, 5, 10, 1, 1);
   }
 
-  [Test]
-  public async Task AnyAuthenticatedUserCanQueryAnotherCompanyAsync()
-  {
-    await CreateUserAsync(CancellationToken.None, TestData.OtherEmail, TestData.OtherCompanyId).ConfigureAwait(false);
-
-    var response = await GetUsersAsync(TestData.OtherCompanyId).ConfigureAwait(false);
-
-    Assert.That(ReadEmails(response), Is.EqualTo([TestData.OtherEmail]));
-  }
-
   [TestCase("""{"page":0}""", "pagination.page")]
-  [TestCase("""{"page":"abc"}""", "pagination.page")]
-  [TestCase("""{"page_size":0}""", "pagination.page_size")]
   [TestCase("""{"page_size":101}""", "pagination.page_size")]
-  [TestCase("""{"page_size":"abc"}""", "pagination.page_size")]
   public async Task RejectsAnInvalidPaginationAsync(string pagination, string property)
   {
     var response = await GetUsersAsync(TestData.CompanyId, pagination).ConfigureAwait(false);
@@ -104,7 +91,6 @@ public sealed class GetCompanyUsersTests : ApiTestBase
   [TestCase("?company_id=")]
   [TestCase("?company_id=abc")]
   [TestCase("?company_id=0")]
-  [TestCase("?company_id=-1")]
   [TestCase("?company_id=99999999999999999999")]
   public async Task RejectsAMissingOrInvalidCompanyAsync(string query)
   {

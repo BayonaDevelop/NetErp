@@ -1,3 +1,4 @@
+using System.Net;
 using Addresses.Domain.Entities;
 
 namespace Addresses.Test.Integration;
@@ -33,14 +34,25 @@ public sealed class GetStreetsTests : ChildCatalogTestBase
   public async Task ReturnsTheStreetsOfTheSettlementAsync() =>
     await AssertPagesOfTwelveAsync(_settlementId, TestData.StreetName, "id", "name").ConfigureAwait(false);
 
-  [TestCase("Juár")]
-  [TestCase("juar")]
+  [Test]
   [Category("CA14")]
-  public async Task FiltersByNameWithinTheSettlementAsync(string name)
+  public async Task FiltersByNameWithinTheSettlementAsync()
   {
-    var response = await GetChildrenAsync(_settlementId, CancellationToken.None, name).ConfigureAwait(false);
+    var response = await GetChildrenAsync(_settlementId, CancellationToken.None, "Juár").ConfigureAwait(false);
 
     Assert.That(response.Names, Is.EqualTo([TestData.StreetName]));
+  }
+
+  [Test]
+  [Category("FR-007")]
+  public async Task RejectsASettlementThatIsTooLargeAsync()
+  {
+    var response = await GetAsync($"{Path}?{ParentParameter}=99999999999999999999", CancellationToken.None)
+      .ConfigureAwait(false);
+
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
+    Assert.That(
+      response.FirstError(ParentParameter), Is.EqualTo("El identificador está fuera del rango permitido."));
   }
 
   private static Street Create(long settlementId, string name) => new() { SettlementId = settlementId, Name = name };

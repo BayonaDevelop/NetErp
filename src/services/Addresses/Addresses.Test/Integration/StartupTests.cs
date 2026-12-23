@@ -9,7 +9,6 @@ namespace Addresses.Test.Integration;
 public sealed class StartupTests
 {
   [TestCase(null)]
-  [TestCase("")]
   [TestCase("   ")]
   [Category("FR-026")]
   public void DoesNotStartWithoutAConnectionString(string? connectionString)

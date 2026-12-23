@@ -75,16 +75,6 @@ public sealed class GetAddressByIdTests : ApiTestBase
     });
   }
 
-  [Test]
-  [Category("FR-020")]
-  public async Task AnUnknownAddressIsNotFoundAsync()
-  {
-    var response = await GetAsync($"/{MissingId}", CancellationToken.None).ConfigureAwait(false);
-
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.NotFound));
-    Assert.That(response.Detail, Is.EqualTo("No se encontró la dirección solicitada."));
-  }
-
   [TestCase(null, "Petición mal formada")]
   [TestCase("en-US", "Malformed request")]
   public async Task ANonNumericIdentifierIsAMalformedRequestAsync(string? language, string title)

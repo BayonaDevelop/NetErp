@@ -9,6 +9,8 @@ public sealed class CreateAddressValidationTests : CreateAddressTestBase
 {
   private const int UnknownId = 999_999;
 
+  private static readonly string[] Streets = ["street", "street_a", "street_b"];
+
   private static readonly string[] StreetProperties = ["name", "settlement_name", "settlement_type_id", "locality_id"];
 
   [TearDown]
@@ -20,16 +22,15 @@ public sealed class CreateAddressValidationTests : CreateAddressTestBase
   public async Task TheMainStreetIsRequiredAsync() =>
     await AssertInvalidAsync(AddressBody(null), "street").ConfigureAwait(false);
 
-  [TestCase("street")]
-  [TestCase("street_a")]
-  [TestCase("street_b")]
+  [Test]
   [Category("FR-010")]
-  public async Task ReportsEveryMissingValueOfAStreetAsync(string street)
+  public async Task ReportsEveryMissingValueOfEachStreetAsync()
   {
-    var body = AddressBody(StreetBody());
-    body[street] = new Dictionary<string, object?>();
+    var empty = new Dictionary<string, object?>();
 
-    await AssertInvalidAsync(body, [.. StreetProperties.Select(property => $"{street}.{property}")])
+    await AssertInvalidAsync(
+        AddressBody(empty, streetA: empty, streetB: empty),
+        [.. from street in Streets from property in StreetProperties select $"{street}.{property}"])
       .ConfigureAwait(false);
   }
 
@@ -39,18 +40,17 @@ public sealed class CreateAddressValidationTests : CreateAddressTestBase
     await AssertInvalidAsync(AddressBody(StreetBody("   ", "  ")), "street.name", "street.settlement_name")
       .ConfigureAwait(false);
 
-  [TestCase("street")]
-  [TestCase("street_a")]
-  [TestCase("street_b")]
+  [Test]
   [Category("FR-011")]
-  public async Task ReportsAnUnknownLocalityAndSettlementTypeAsync(string street)
+  public async Task ReportsAnUnknownLocalityAndSettlementTypeOfEachStreetAsync()
   {
     var unknown = StreetBody(settlementTypeId: UnknownId);
     unknown["locality_id"] = UnknownId;
-    var body = AddressBody(StreetBody());
-    body[street] = unknown;
 
-    await AssertInvalidAsync(body, $"{street}.settlement_type_id", $"{street}.locality_id").ConfigureAwait(false);
+    await AssertInvalidAsync(
+        AddressBody(unknown, streetA: unknown, streetB: unknown),
+        [.. Streets.Select(street => $"{street}.settlement_type_id"), .. Streets.Select(street => $"{street}.locality_id")])
+      .ConfigureAwait(false);
   }
 
   [Test]
@@ -69,12 +69,11 @@ public sealed class CreateAddressValidationTests : CreateAddressTestBase
       .ConfigureAwait(false);
   }
 
-  [TestCase("settlement_type_id")]
-  [TestCase("locality_id")]
-  public async Task ANonNumericIdentifierIsAMalformedRequestAsync(string property)
+  [Test]
+  public async Task ANonNumericIdentifierIsAMalformedRequestAsync()
   {
     var street = StreetBody();
-    street[property] = "abc";
+    street["settlement_type_id"] = "abc";
 
     AssertMalformed(await PostAsync(AddressBody(street), CancellationToken.None).ConfigureAwait(false));
   }

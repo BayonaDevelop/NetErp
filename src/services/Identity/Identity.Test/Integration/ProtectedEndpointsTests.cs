@@ -16,16 +16,22 @@ public sealed class ProtectedEndpointsTests : ApiTestBase
   private static readonly string[] Endpoints =
     ["POST /logout", "GET /users?company_id=1", $"GET /users/{AnyUserId}", "GET /roles"];
 
-  private static readonly string[] InvalidTokens =
+  private static readonly string[] TokensRejectedByEveryEndpoint = ["missing", "tampered", "expired", "logged-out"];
+
+  private static readonly string[] OtherInvalidTokens =
+    ["malformed", "other-key", "other-issuer", "other-audience", "unknown-user", "without-user"];
+
+  private static readonly TestCaseData[] InvalidRequests =
   [
-    "missing", "malformed", "tampered", "expired", "logged-out", "other-key", "other-issuer", "other-audience",
-    "unknown-user"
+    .. from endpoint in Endpoints
+       from tokenKind in TokensRejectedByEveryEndpoint
+       select new TestCaseData(endpoint, tokenKind),
+    .. OtherInvalidTokens.Select(tokenKind => new TestCaseData("GET /roles", tokenKind))
   ];
 
-  [Test]
+  [TestCaseSource(nameof(InvalidRequests))]
   [Category("CA10")]
-  public async Task RejectsInvalidTokensWithoutReturningDataAsync(
-    [ValueSource(nameof(Endpoints))] string endpoint, [ValueSource(nameof(InvalidTokens))] string tokenKind)
+  public async Task RejectsInvalidTokensWithoutReturningDataAsync(string endpoint, string tokenKind)
   {
     var userId = await CreateUserAsync(CancellationToken.None).ConfigureAwait(false);
     var token = await CreateInvalidTokenAsync(tokenKind, userId).ConfigureAwait(false);
@@ -80,6 +86,7 @@ public sealed class ProtectedEndpointsTests : ApiTestBase
       "other-issuer" => TokenForgery.Create(userId, now, issuer: "otro-emisor"),
       "other-audience" => TokenForgery.Create(userId, now, audience: "otra-audiencia"),
       "unknown-user" => TokenForgery.Create(Guid.CreateVersion7(), now),
+      "without-user" => TokenForgery.Create(userId, now, subject: "no-es-un-usuario"),
       _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
   }

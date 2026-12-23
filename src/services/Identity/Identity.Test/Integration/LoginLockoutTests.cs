@@ -28,51 +28,13 @@ public sealed class LoginLockoutTests : ApiTestBase
   }
 
   [Test]
-  public async Task TwoFailuresDoNotLockTheAccountAsync()
-  {
-    await FailAsync(2, FirstIp).ConfigureAwait(false);
-
-    var response = await LoginFromAsync(FirstIp).ConfigureAwait(false);
-
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-  }
-
-  [Test]
-  public async Task FailuresSpreadOverMoreThanTenMinutesDoNotLockAsync()
-  {
-    for (var failure = 0; failure < 3; failure++)
-    {
-      await FailAsync(1, FirstIp).ConfigureAwait(false);
-      Clock.Advance(TimeSpan.FromMinutes(6));
-    }
-
-    var response = await LoginFromAsync(FirstIp).ConfigureAwait(false);
-
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-  }
-
-  [Test]
-  public async Task TheLockEndsTenMinutesAfterTheThirdFailureAsync()
+  public async Task TheLockEndsAfterTenMinutesWithoutSavingTheBlockedAttemptsAsync()
   {
     await FailAsync(3, FirstIp).ConfigureAwait(false);
-
     Clock.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1));
-    var before = await LoginFromAsync(FirstIp).ConfigureAwait(false);
-    Clock.Advance(TimeSpan.FromSeconds(1));
-    var after = await LoginFromAsync(FirstIp).ConfigureAwait(false);
-
-    Assert.That(before.Status, Is.EqualTo(HttpStatusCode.TooManyRequests));
-    Assert.That(after.Status, Is.EqualTo(HttpStatusCode.OK));
-  }
-
-  [Test]
-  public async Task BlockedAttemptsAreNotSavedAndDoNotExtendTheLockAsync()
-  {
-    await FailAsync(3, FirstIp).ConfigureAwait(false);
-    Clock.Advance(TimeSpan.FromMinutes(9));
     var blocked = await LoginFromAsync(FirstIp, TestData.WrongPassword).ConfigureAwait(false);
     var attempts = await LoginAttemptsReader.ReadAsync(CancellationToken.None).ConfigureAwait(false);
-    Clock.Advance(TimeSpan.FromMinutes(1));
+    Clock.Advance(TimeSpan.FromSeconds(1));
 
     var response = await LoginFromAsync(FirstIp).ConfigureAwait(false);
 

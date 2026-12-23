@@ -119,18 +119,16 @@ public sealed class OpenApiContractTests
     Assert.That(example.GetProperty("street").GetProperty("settlement_name").GetString(), Is.EqualTo("Americana"));
   }
 
-  [TestCase("street_name")]
-  [TestCase("street_a_name")]
-  [TestCase("street_b_name")]
-  [TestCase("settlement_name")]
-  [TestCase("settlement_type_name")]
-  public void DocumentsTheNamesOfAnAddress(string property)
+  [Test]
+  public void DocumentsTheNamesOfAnAddress()
   {
+    string[] names = ["street_name", "street_a_name", "street_b_name", "settlement_name", "settlement_type_name"];
     var schema = _document.GetProperty("components").GetProperty("schemas").GetProperty("AddressDTO");
     var example = ReadExample(ReadOperation("get", "/{id}").GetProperty("responses").GetProperty("200"));
 
-    Assert.That(schema.GetProperty("properties").TryGetProperty(property, out _), Is.True, "esquema");
-    Assert.That(example.TryGetProperty(property, out _), Is.True, "ejemplo");
+    Assert.That(
+      schema.GetProperty("properties").EnumerateObject().Select(property => property.Name), Is.SupersetOf(names));
+    Assert.That(example.EnumerateObject().Select(property => property.Name), Is.SupersetOf(names));
   }
 
   [Test]

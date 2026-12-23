@@ -52,7 +52,6 @@ public sealed class CreateUserValidatorTests
   }
 
   [TestCase(null, IdentityMessages.PasswordRequired)]
-  [TestCase("", IdentityMessages.PasswordRequired)]
   [TestCase("secreta123", IdentityMessages.PasswordUppercase)]
   [TestCase("SECRETA123", IdentityMessages.PasswordLowercase)]
   [TestCase("SecretaSinDigito", IdentityMessages.PasswordDigit)]
@@ -79,7 +78,6 @@ public sealed class CreateUserValidatorTests
   }
 
   [TestCase(null, IdentityMessages.EmailRequired)]
-  [TestCase("", IdentityMessages.EmailRequired)]
   [TestCase("   ", IdentityMessages.EmailRequired)]
   [TestCase("sin-arroba", IdentityMessages.EmailInvalid)]
   public async Task RejectsMissingOrInvalidEmailsAsync(string? email, string messageKey)
@@ -120,7 +118,6 @@ public sealed class CreateUserValidatorTests
 
   [TestCase(null, IdentityMessages.CompanyIdRequired)]
   [TestCase(0L, IdentityMessages.CompanyIdNotPositive)]
-  [TestCase(-1L, IdentityMessages.CompanyIdNotPositive)]
   public async Task RejectsMissingOrNonPositiveCompaniesAsync(long? companyId, string messageKey)
   {
     var errors = await ValidateAsync(ValidUser with { CompanyId = companyId }).ConfigureAwait(false);

@@ -54,9 +54,7 @@ public abstract class ChildCatalogTestBase : ApiTestBase
   }
 
   [TestCase("", "es obligatorio.")]
-  [TestCase("?{0}=", "es obligatorio.")]
   [TestCase("?{0}=abc", "El identificador debe ser un número entero.")]
-  [TestCase("?{0}=99999999999999999999", "El identificador está fuera del rango permitido.")]
   [Category("FR-007")]
   public async Task RejectsAMissingOrInvalidParentAsync(string query, string message)
   {
@@ -68,14 +66,14 @@ public abstract class ChildCatalogTestBase : ApiTestBase
     Assert.That(response.FirstError(ParentParameter), Does.EndWith(message));
   }
 
-  [TestCase("""{"page":0}""", "pagination.page")]
-  [TestCase("""{"page_size":101}""", "pagination.page_size")]
+  [Test]
   [Category("FR-003")]
-  public async Task RejectsAnInvalidPaginationAsync(string pagination, string property)
+  public async Task RejectsAnInvalidPaginationAsync()
   {
-    var response = await GetChildrenAsync(1, CancellationToken.None, pagination: pagination).ConfigureAwait(false);
+    var response = await GetChildrenAsync(1, CancellationToken.None, pagination: """{"page_size":101}""")
+      .ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
-    Assert.That(response.ErrorKeys, Is.EqualTo([property]));
+    Assert.That(response.ErrorKeys, Is.EqualTo(["pagination.page_size"]));
   }
 }

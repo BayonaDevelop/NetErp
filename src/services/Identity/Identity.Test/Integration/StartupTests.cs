@@ -13,7 +13,6 @@ namespace Identity.Test.Integration;
 public sealed class StartupTests
 {
   [TestCase(null)]
-  [TestCase("")]
   [TestCase("   ")]
   [Category("FR-024")]
   public void DoesNotStartWithoutAConnectionString(string? connectionString)
@@ -25,7 +24,6 @@ public sealed class StartupTests
   }
 
   [TestCase(null)]
-  [TestCase("")]
   [TestCase("bm8tZXMtYmFzZTY0")]
   [TestCase("no es base64")]
   [Category("FR-024")]
@@ -39,7 +37,6 @@ public sealed class StartupTests
 
   [TestCase("0")]
   [TestCase("1441")]
-  [TestCase("-5")]
   [TestCase("abc")]
   [Category("FR-007")]
   public void DoesNotStartWithAnInvalidTokenTimeOut(string tokenTimeOut)

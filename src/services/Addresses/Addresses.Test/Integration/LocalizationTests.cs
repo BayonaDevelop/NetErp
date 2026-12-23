@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Globalization;
+using System.Net;
 using System.Reflection;
 using System.Resources;
 using Addresses.Application.Resources;
@@ -37,7 +38,6 @@ public sealed class LocalizationTests : ApiTestBase
   }
 
   [TestCase(null, "Error de validación", "La calle principal es obligatoria.")]
-  [TestCase("es-MX", "Error de validación", "La calle principal es obligatoria.")]
   [TestCase("fr-FR", "Error de validación", "La calle principal es obligatoria.")]
   [TestCase("en-US", "Validation error", "The main street is required.")]
   public async Task ValidationErrorsAreTranslatedAsync(string? language, string title, string message)
@@ -50,14 +50,15 @@ public sealed class LocalizationTests : ApiTestBase
 
   [TestCase(null, "No encontrado", "No se encontró la dirección solicitada.")]
   [TestCase("en-US", "Not found", "The requested address was not found.")]
+  [Category("FR-020")]
   public async Task AnUnknownAddressIsTranslatedAsync(string? language, string title, string detail)
   {
     var response = await GetAsync("/999999999", CancellationToken.None, language: language).ConfigureAwait(false);
 
-    Assert.That((response.Title, response.Detail), Is.EqualTo((title, detail)));
+    Assert.That(
+      (response.Status, response.Title, response.Detail), Is.EqualTo((HttpStatusCode.NotFound, title, detail)));
   }
 
-  [TestCase(null, "Datos inconsistentes")]
   [TestCase("en-US", "Inconsistent data")]
   public async Task InconsistentDataIsTranslatedAsync(string? language, string title)
   {

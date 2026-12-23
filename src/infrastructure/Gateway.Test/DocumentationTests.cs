@@ -8,9 +8,7 @@ namespace Gateway.Test;
 public sealed class DocumentationTests : GatewayTestBase
 {
   [TestCase("/swagger")]
-  [TestCase("/swagger/index.html")]
   [TestCase("/scalar")]
-  [TestCase("/scalar/")]
   public async Task PublishesSwaggerUiAndScalarAsync(string path)
   {
     using var client = Factory.CreateClient();

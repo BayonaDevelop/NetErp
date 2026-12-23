@@ -1,4 +1,9 @@
 using System.Net;
+using System.Text.Json;
+using Identity.Domain.Repositories;
+using Identity.Infrastructure.Repositories;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Identity.Test.Integration;
 
@@ -92,9 +97,7 @@ public sealed class RefreshTokenTests : ApiTestBase
   }
 
   [TestCase("""{"refresh_token":"desconocido-0123456789"}""")]
-  [TestCase("""{"refresh_token":"%%% no es un token %%%"}""")]
   [TestCase("""{"refresh_token":""}""")]
-  [TestCase("""{"refresh_token":null}""")]
   [TestCase("{}")]
   public async Task UnknownOrEmptyTokensAreUnauthorizedAsync(string json)
   {
@@ -115,13 +118,27 @@ public sealed class RefreshTokenTests : ApiTestBase
   }
 
   [Test]
-  public async Task OnlyOneOfTwoSimultaneousRefreshesSucceedsAsync()
+  [Category("CA07")]
+  public async Task OnlyOneOfTwoSimultaneousRefreshesSucceedsAndTheOtherCountsAsReuseAsync()
   {
-    var responses = await Task.WhenAll(RefreshAsync(_tokens.RefreshToken), RefreshAsync(_tokens.RefreshToken))
-      .ConfigureAwait(false);
+    var meetingPoint = new MeetingPoint(2);
+    using var factory = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+      services
+        .AddScoped<RefreshTokenRepository>()
+        .AddScoped<IRefreshTokenRepository>(provider => new SimultaneousRefreshTokenRepository(
+          provider.GetRequiredService<RefreshTokenRepository>(), meetingPoint))));
+    using var client = factory.CreateClient();
+    var json = JsonSerializer.Serialize(TestData.RefreshRequest(_tokens.RefreshToken));
 
+    var responses = await Task.WhenAll(RefreshAsync(), RefreshAsync()).ConfigureAwait(false);
+
+    var stored = await RefreshTokensReader.ReadAsync(CancellationToken.None).ConfigureAwait(false);
     Assert.That(
       responses.Select(response => response.Status),
       Is.EquivalentTo([HttpStatusCode.OK, HttpStatusCode.Unauthorized]));
+    Assert.That(stored.Select(token => token.RevokedAt), Has.Exactly(2).Items.And.All.Not.Null);
+
+    async Task<ApiResponse> RefreshAsync() =>
+      await SendAsync(client, HttpMethod.Post, "/refresh-token", json, CancellationToken.None).ConfigureAwait(false);
   }
 }

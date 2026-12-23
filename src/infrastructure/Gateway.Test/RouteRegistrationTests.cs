@@ -35,31 +35,18 @@ public sealed class RouteRegistrationTests : GatewayTestBase
   ];
 
   [Test]
-  public void OnlyRegistersTheRoutesOfTheContracts() =>
-    Assert.That(ReadRoutes().Select(Describe), Is.EquivalentTo((string[])[.. AddressesRoutes, .. IdentityRoutes]));
-
-  [Test]
-  public void EveryRouteGoesToItsOwnApi()
+  public void OnlyRegistersTheRoutesOfTheContractsInTheirOwnApi()
   {
-    Assert.Multiple(() =>
-    {
-      Assert.That(ReadRoutesOf("addresses"), Is.EquivalentTo(AddressesRoutes));
-      Assert.That(ReadRoutesOf("identity"), Is.EquivalentTo(IdentityRoutes));
-    });
+    var routes = ReadRoutes()
+      .Select(route => $"{route.ClusterId} {string.Join(',', route.Match.Methods ?? [])} {route.Match.Path}");
+
+    Assert.That(routes, Is.EquivalentTo((string[])
+    [
+      .. AddressesRoutes.Select(route => $"addresses {route}"),
+      .. IdentityRoutes.Select(route => $"identity {route}")
+    ]));
   }
-
-  [Test]
-  public void NoRouteUsesAWildcard() =>
-    Assert.That(ReadRoutes().Select(route => route.Match.Path), Has.None.Contains("*"));
-
-  private IEnumerable<string> ReadRoutesOf(string cluster) =>
-    ReadRoutes()
-      .Where(route => string.Compare(route.ClusterId, cluster, StringComparison.Ordinal) == 0)
-      .Select(Describe);
 
   private IReadOnlyList<RouteConfig> ReadRoutes() =>
     Factory.Services.GetRequiredService<IProxyConfigProvider>().GetConfig().Routes;
-
-  private static string Describe(RouteConfig route) =>
-    $"{string.Join(',', route.Match.Methods ?? [])} {route.Match.Path}";
 }

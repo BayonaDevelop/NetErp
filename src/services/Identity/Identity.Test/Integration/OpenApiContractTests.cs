@@ -45,18 +45,21 @@ public sealed class OpenApiContractTests
     ]));
   }
 
-  [TestCase("post", "/users", "CreateUser", "201 400 503", false)]
-  [TestCase("post", "/login", "Login", "200 400 401 429 503", false)]
-  [TestCase("post", "/refresh-token", "RefreshToken", "200 400 401 503", false)]
-  [TestCase("post", "/logout", "Logout", "204 401 503", true)]
-  [TestCase("get", "/users", "GetCompanyUsers", "200 400 401 503", true)]
-  [TestCase("get", "/users/{id}", "GetUser", "200 400 401 404 503", true)]
-  [TestCase("get", "/roles", "GetRoles", "200 401 503", true)]
-  [TestCase("get", "/health", "GetHealth", "200 503", false)]
+  [TestCase("post", "/users", "CreateUser", "201 400 503", "201", true, false)]
+  [TestCase("post", "/login", "Login", "200 400 401 429 503", "200", true, false)]
+  [TestCase("post", "/refresh-token", "RefreshToken", "200 400 401 503", "200", true, false)]
+  [TestCase("post", "/logout", "Logout", "204 401 503", "", false, true)]
+  [TestCase("get", "/users", "GetCompanyUsers", "200 400 401 503", "200", false, true)]
+  [TestCase("get", "/users/{id}", "GetUser", "200 400 401 404 503", "200", false, true)]
+  [TestCase("get", "/roles", "GetRoles", "200 401 503", "200", false, true)]
+  [TestCase("get", "/health", "GetHealth", "200 503", "200 503", false, false)]
   public void OperationMatchesTheContract(
-    string method, string path, string operationId, string statuses, bool requiresToken)
+    string method, string path, string operationId, string statuses, string statusesWithExample, bool hasBody,
+    bool requiresToken)
   {
     var operation = ReadOperation(method, path);
+    var responses = operation.GetProperty("responses");
+    var examples = statusesWithExample.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     Assert.Multiple(() =>
     {
@@ -65,28 +68,13 @@ public sealed class OpenApiContractTests
       Assert.That(
         operation.GetProperty("description").GetString(), Is.Not.Empty.And.Not.EqualTo($"{operationId}Description"));
       Assert.That(
-        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name),
-        Is.EquivalentTo(statuses.Split(' ')));
+        responses.EnumerateObject().Select(response => response.Name), Is.EquivalentTo(statuses.Split(' ')));
+      Assert.That(examples.All(status => HasExample(responses.GetProperty(status))), Is.True, "respuestas");
+      Assert.That(operation.TryGetProperty("requestBody", out var body), Is.EqualTo(hasBody));
+      Assert.That(!hasBody || HasExample(body), Is.True, "petición");
       Assert.That(ReadParameters(operation).Select(ReadName), Does.Contain("Accept-Language"));
       Assert.That(operation.TryGetProperty("security", out _), Is.EqualTo(requiresToken));
     });
-  }
-
-  [TestCase("post", "/users", "201", true)]
-  [TestCase("post", "/login", "200", true)]
-  [TestCase("post", "/refresh-token", "200", true)]
-  [TestCase("get", "/users", "200", false)]
-  [TestCase("get", "/users/{id}", "200", false)]
-  [TestCase("get", "/roles", "200", false)]
-  [TestCase("get", "/health", "200", false)]
-  [TestCase("get", "/health", "503", false)]
-  public void OperationIncludesExamples(string method, string path, string status, bool hasBody)
-  {
-    var operation = ReadOperation(method, path);
-
-    Assert.That(HasExample(operation.GetProperty("responses").GetProperty(status)), Is.True, "respuesta");
-    Assert.That(operation.TryGetProperty("requestBody", out var body), Is.EqualTo(hasBody));
-    Assert.That(!hasBody || HasExample(body), Is.True, "petición");
   }
 
   [Test]
