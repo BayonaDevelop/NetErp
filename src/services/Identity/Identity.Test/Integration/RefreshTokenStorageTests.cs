@@ -3,6 +3,8 @@ using System.Text.Json;
 namespace Identity.Test.Integration;
 
 [TestFixture]
+[Category("HU3")]
+[Category("FR-013")]
 public sealed class RefreshTokenStorageTests : ApiTestBase
 {
   [Test]
@@ -13,12 +15,11 @@ public sealed class RefreshTokenStorageTests : ApiTestBase
 
     var stored = (await RefreshTokensReader.ReadAsync(CancellationToken.None).ConfigureAwait(false)).Single();
 
-    var row = JsonSerializer.Serialize(stored);
     Assert.Multiple(() =>
     {
-      Assert.That(stored.TokenHash, Is.Not.EqualTo(tokens.RefreshToken));
-      Assert.That(stored.TokenHash, Has.Length.EqualTo(64));
-      Assert.That(row, Does.Not.Contain(tokens.RefreshToken));
+      Assert.That(JsonSerializer.Serialize(stored), Does.Not.Contain(tokens.RefreshToken));
+      Assert.That(stored.TokenHash, Does.Match("^[0-9A-Fa-f]{64}$"));
+      Assert.That(stored.ExpiresAt - stored.CreatedAt, Is.EqualTo(TimeSpan.FromDays(7)));
     });
   }
 }

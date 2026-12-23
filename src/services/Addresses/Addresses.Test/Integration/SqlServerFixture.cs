@@ -17,6 +17,8 @@ public sealed class SqlServerFixture
   private static readonly string[] TablesInDeletionOrder =
     ["Addresses", "Street", "Settlement", "SettlementType", "Locality", "Municipality", "City", "Country"];
 
+  private TestDatabaseLock? _databaseLock;
+
   public static string ConnectionString { get; private set; } = string.Empty;
 
   [OneTimeSetUp]
@@ -24,6 +26,7 @@ public sealed class SqlServerFixture
   {
     var connectionString = ReadTestConnectionString();
     await EnsureCollationAsync(connectionString, CancellationToken.None).ConfigureAwait(false);
+    _databaseLock = await TestDatabaseLock.AcquireAsync(connectionString, CancellationToken.None).ConfigureAwait(false);
     ConnectionString = connectionString;
     await DropSchemaAsync(CancellationToken.None).ConfigureAwait(false);
     await ExecuteAsync("CREATE SCHEMA [addresses]", CancellationToken.None).ConfigureAwait(false);
@@ -34,12 +37,15 @@ public sealed class SqlServerFixture
   [OneTimeTearDown]
   public async Task StopAsync()
   {
-    if (string.IsNullOrEmpty(ConnectionString))
+    if (_databaseLock is null)
     {
       return;
     }
 
-    await DropSchemaAsync(CancellationToken.None).ConfigureAwait(false);
+    await using (_databaseLock.ConfigureAwait(false))
+    {
+      await DropSchemaAsync(CancellationToken.None).ConfigureAwait(false);
+    }
   }
 
   public static AddressesDbContext CreateContext() =>

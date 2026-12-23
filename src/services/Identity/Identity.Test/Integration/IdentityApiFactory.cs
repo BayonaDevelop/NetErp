@@ -15,6 +15,11 @@ public sealed class IdentityApiFactory(string? connectionString, string? signing
 
   public static readonly string TestSigningKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+  /// <summary>
+  /// En las pruebas no hay colector de telemetría: sin este límite, cada Api tarda unos 8 segundos en cerrarse.
+  /// </summary>
+  private const string TelemetryTimeoutInMilliseconds = "1";
+
   public IdentityApiFactory() : this(SqlServerFixture.ConnectionString, TestSigningKey, "10")
   {
   }
@@ -29,6 +34,7 @@ public sealed class IdentityApiFactory(string? connectionString, string? signing
   protected override void ConfigureWebHost(IWebHostBuilder builder)
   {
     builder.UseEnvironment("Testing");
+    builder.UseSetting("OTEL_EXPORTER_OTLP_TIMEOUT", TelemetryTimeoutInMilliseconds);
     UseOptionalSetting(builder, "ConnectionStrings:Identity", connectionString);
     UseOptionalSetting(builder, "TokenSigningKey", signingKey);
     UseOptionalSetting(builder, "TokenTimeOut", tokenTimeOut);

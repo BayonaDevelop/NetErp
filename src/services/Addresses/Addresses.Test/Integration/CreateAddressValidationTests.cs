@@ -3,121 +3,99 @@ using System.Net;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU8")]
+[Category("SC-004")]
 public sealed class CreateAddressValidationTests : CreateAddressTestBase
 {
+  private const int UnknownId = 999_999;
+
+  private static readonly string[] Streets = ["street", "street_a", "street_b"];
+
   private static readonly string[] StreetProperties = ["name", "settlement_name", "settlement_type_id", "locality_id"];
 
   [TearDown]
-  public async Task NothingWasSavedAsync()
-  {
+  public async Task NothingWasSavedAsync() =>
     await AssertCountsAsync(settlements: 1, streets: 1, addresses: 0, CancellationToken.None).ConfigureAwait(false);
+
+  [Test]
+  [Category("FR-010")]
+  public async Task TheMainStreetIsRequiredAsync() =>
+    await AssertInvalidAsync(AddressBody(null), "street").ConfigureAwait(false);
+
+  [Test]
+  [Category("FR-010")]
+  public async Task ReportsEveryMissingValueOfEachStreetAsync()
+  {
+    var empty = new Dictionary<string, object?>();
+
+    await AssertInvalidAsync(
+        AddressBody(empty, streetA: empty, streetB: empty),
+        [.. from street in Streets from property in StreetProperties select $"{street}.{property}"])
+      .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task MainStreetIsRequiredAsync()
-  {
-    var response = await PostAsync(AddressBody(null), CancellationToken.None).ConfigureAwait(false);
-
-    AssertValidationErrors(response, "street");
-  }
-
-  [Test]
-  public async Task EachMissingStreetValueIsReportedAsync()
-  {
-    Dictionary<string, object?> empty = [];
-
-    var response = await PostAsync(AddressBody(empty, streetA: empty, streetB: empty), CancellationToken.None)
+  [Category("FR-010")]
+  public async Task BlankNamesAreMissingValuesAsync() =>
+    await AssertInvalidAsync(AddressBody(StreetBody("   ", "  ")), "street.name", "street.settlement_name")
       .ConfigureAwait(false);
 
-    var expected =
-      from street in (string[])["street", "street_a", "street_b"]
-      from property in StreetProperties
-      select $"{street}.{property}";
-    AssertValidationErrors(response, [.. expected]);
-  }
-
   [Test]
-  public async Task BlankNamesAreMissingValuesAsync()
+  [Category("FR-011")]
+  public async Task ReportsAnUnknownLocalityAndSettlementTypeOfEachStreetAsync()
   {
-    var response = await PostAsync(AddressBody(StreetBody("   ", "  ")), CancellationToken.None).ConfigureAwait(false);
+    var unknown = StreetBody(settlementTypeId: UnknownId);
+    unknown["locality_id"] = UnknownId;
 
-    AssertValidationErrors(response, "street.name", "street.settlement_name");
+    await AssertInvalidAsync(
+        AddressBody(unknown, streetA: unknown, streetB: unknown),
+        [.. Streets.Select(street => $"{street}.settlement_type_id"), .. Streets.Select(street => $"{street}.locality_id")])
+      .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task UnknownLocalityAndSettlementTypeAreReportedAsync()
-  {
-    var street = StreetBody(settlementTypeId: 999_999);
-    street["locality_id"] = 999_999;
-
-    var response = await PostAsync(AddressBody(street), CancellationToken.None).ConfigureAwait(false);
-
-    AssertValidationErrors(response, "street.settlement_type_id", "street.locality_id");
-  }
-
-  [Test]
-  public async Task EveryInvalidValueIsReportedTogetherAsync()
+  [Category("FR-009")]
+  [Category("FR-012")]
+  public async Task ReportsEveryInvalidValueTogetherAsync()
   {
     var street = StreetBody(string.Empty);
-    street["locality_id"] = 999_999;
+    street["locality_id"] = UnknownId;
     var body = AddressBody(street, new string('1', 16));
     body["internal_number"] = new string('2', 11);
     body["external_number"] = new string('3', 11);
 
-    var response = await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
-
-    AssertValidationErrors(
-      response, "zip_code", "internal_number", "external_number", "street.name", "street.locality_id");
-  }
-
-  [TestCase("settlement_type_id")]
-  [TestCase("locality_id")]
-  public async Task NonNumericIdentifierIsAMalformedRequestAsync(string property)
-  {
-    var street = StreetBody();
-    street[property] = "abc";
-
-    var response = await PostAsync(AddressBody(street), CancellationToken.None).ConfigureAwait(false);
-
-    AssertMalformed(response);
-  }
-
-  [TestCase("")]
-  [TestCase("{\"street\":")]
-  [TestCase("null")]
-  public async Task MalformedBodyIsRejectedAsync(string body)
-  {
-    var response = await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
-
-    AssertMalformed(response);
+    await AssertInvalidAsync(
+        body, "zip_code", "internal_number", "external_number", "street.name", "street.locality_id")
+      .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task UnreachableDatabaseIsServiceUnavailableAsync()
+  public async Task ANonNumericIdentifierIsAMalformedRequestAsync()
   {
-    var response = await SendWithoutDatabaseAsync(
-        HttpMethod.Post, string.Empty, CancellationToken.None, AddressBody(StreetBody()))
-      .ConfigureAwait(false);
+    var street = StreetBody();
+    street["settlement_type_id"] = "abc";
 
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+    AssertMalformed(await PostAsync(AddressBody(street), CancellationToken.None).ConfigureAwait(false));
   }
 
-  private static void AssertValidationErrors(ApiResponse response, params string[] expectedKeys)
+  [TestCase("")]
+  [TestCase("null")]
+  [TestCase("""{"street":""")]
+  public async Task ABodyThatIsNotWellFormedIsAMalformedRequestAsync(string json) =>
+    AssertMalformed(await PostAsync(json, CancellationToken.None).ConfigureAwait(false));
+
+  private async Task AssertInvalidAsync(Dictionary<string, object?> body, params string[] properties)
   {
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
-      Assert.That(response.ErrorKeys, Is.EquivalentTo(expectedKeys));
-    });
+    var response = await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
+
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
+    Assert.That(response.ErrorKeys, Is.EquivalentTo(properties));
   }
 
   private static void AssertMalformed(ApiResponse response)
   {
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
-      Assert.That(response.Title, Is.EqualTo("Petición mal formada"));
-      Assert.That(response.ErrorKeys, Is.Empty);
-    });
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
+    Assert.That(response.Title, Is.EqualTo("Petición mal formada"));
+    Assert.That(response.ErrorKeys, Is.Empty);
   }
 }

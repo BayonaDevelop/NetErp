@@ -9,56 +9,41 @@ using Microsoft.Extensions.Logging;
 namespace Identity.Test.Integration;
 
 [TestFixture]
-public sealed class SensitiveDataTests
+public sealed class SensitiveDataTests : ApiTestBase
 {
-  private const string WrongPassword = "Equivocada1";
-
-  [SetUp]
-  public async Task ResetDataAsync() => await TestData.ResetAsync(CancellationToken.None).ConfigureAwait(false);
-
   [Test]
+  [Category("FR-026")]
   public async Task TelemetryContainsNoPasswordsTokensOrEmailsAsync()
   {
     var logs = new CapturingLoggerProvider();
     ConcurrentQueue<string> tags = new();
-    using var listener = new ActivityListener
-    {
-      ShouldListenTo = _ => true,
-      Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-      ActivityStopped = activity =>
-      {
-        foreach (var tag in activity.TagObjects)
-        {
-          tags.Enqueue($"{tag.Key}={tag.Value}");
-        }
-      }
-    };
+    using var listener = CreateListener(tags);
     ActivitySource.AddActivityListener(listener);
-    using var baseFactory = new IdentityApiFactory();
-    using var factory = baseFactory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
+    using var factory = Factory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
     {
       logging.SetMinimumLevel(LogLevel.Trace);
       logging.AddProvider(logs);
     }));
     using var client = factory.CreateClient();
 
-    var created = await PostAsync(client, "/users", TestData.NewUser()).ConfigureAwait(false);
-    var tokens = await PostAsync(client, "/login", TestData.Credentials()).ConfigureAwait(false);
-    for (var attempt = 0; attempt < 4; attempt++)
+    await SendAsync(client, "/users", TestData.NewUser(), HttpStatusCode.Created).ConfigureAwait(false);
+    var tokens = await SendAsync(client, "/login", TestData.Credentials(), HttpStatusCode.OK).ConfigureAwait(false);
+    var refreshed = await SendAsync(
+        client, "/refresh-token", TestData.RefreshRequest(tokens.Text("refresh_token")), HttpStatusCode.OK)
+      .ConfigureAwait(false);
+    Clock.Advance(TimeSpan.FromSeconds(1));
+    var wrongCredentials = TestData.Credentials(password: TestData.WrongPassword);
+    for (var failure = 0; failure < 3; failure++)
     {
-      await PostAsync(client, "/login", TestData.Credentials(password: WrongPassword)).ConfigureAwait(false);
+      await SendAsync(client, "/login", wrongCredentials, HttpStatusCode.Unauthorized).ConfigureAwait(false);
     }
 
-    var refreshed = await PostAsync(
-        client, "/refresh-token", new Dictionary<string, string> { ["refresh_token"] = tokens.Text("refresh_token") })
-      .ConfigureAwait(false);
+    await SendAsync(client, "/login", wrongCredentials, HttpStatusCode.TooManyRequests).ConfigureAwait(false);
 
-    Assert.That(created.Status, Is.EqualTo(HttpStatusCode.Created));
-    Assert.That(refreshed.Status, Is.EqualTo(HttpStatusCode.OK));
     string[] secrets =
     [
       TestData.Password,
-      WrongPassword,
+      TestData.WrongPassword,
       TestData.Email,
       tokens.Text("access_token"),
       tokens.Text("refresh_token"),
@@ -67,49 +52,58 @@ public sealed class SensitiveDataTests
     ];
     var telemetry = string.Join('\n', logs.Entries.Concat(tags));
     Assert.That(logs.Entries, Is.Not.Empty);
-    Assert.Multiple(() =>
-    {
-      foreach (var secret in secrets)
-      {
-        Assert.That(telemetry, Does.Not.Contain(secret));
-      }
-    });
+    Assert.That(tags, Is.Not.Empty);
+    Assert.That(secrets.Where(telemetry.Contains), Is.Empty);
   }
 
   [Test]
-  public async Task QueryResponsesContainNoPasswordsHashesOrTokensAsync()
+  [Category("SC-006")]
+  public async Task ResponsesContainNoPasswordsHashesOrTokensAsync()
   {
-    using var factory = new IdentityApiFactory();
-    using var client = factory.CreateClient();
-    var created = await PostAsync(client, "/users", TestData.NewUser()).ConfigureAwait(false);
-    var tokens = await PostAsync(client, "/login", TestData.Credentials()).ConfigureAwait(false);
-    var accessToken = tokens.Text("access_token");
-    var hash = await ReadPasswordHashAsync().ConfigureAwait(false);
-
-    ApiResponse[] responses =
-    [
-      created,
-      await ApiTestBase.SendAsync(client, HttpMethod.Get, $"/users?company_id={TestData.CompanyId}", null, CancellationToken.None, accessToken).ConfigureAwait(false),
-      await ApiTestBase.SendAsync(client, HttpMethod.Get, $"/users/{created.Body.GetProperty("id").GetGuid()}", null, CancellationToken.None, accessToken).ConfigureAwait(false),
-      await ApiTestBase.SendAsync(client, HttpMethod.Get, "/roles", null, CancellationToken.None, accessToken).ConfigureAwait(false)
-    ];
-
-    Assert.Multiple(() =>
+    var created = await PostAsync("/users", TestData.NewUser(), CancellationToken.None).ConfigureAwait(false);
+    var tokens = await LoginAsync(CancellationToken.None).ConfigureAwait(false);
+    var userId = created.Body.GetProperty("id").GetGuid();
+    List<ApiResponse> responses = [created];
+    foreach (var path in (string[])[$"/users?company_id={TestData.CompanyId}", $"/users/{userId}", "/roles"])
     {
-      foreach (var response in responses)
-      {
-        var body = response.Body.GetRawText();
-        Assert.That(body, Does.Not.Contain(TestData.Password));
-        Assert.That(body, Does.Not.Contain(hash));
-        Assert.That(body, Does.Not.Contain(accessToken));
-        Assert.That(body, Does.Not.Contain(tokens.Text("refresh_token")));
-      }
-    });
+      var response = await GetAsync(path, CancellationToken.None, tokens.AccessToken).ConfigureAwait(false);
+      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
+      responses.Add(response);
+    }
+
+    string[] secrets =
+    [
+      TestData.Password,
+      await ReadPasswordHashAsync().ConfigureAwait(false),
+      tokens.AccessToken,
+      tokens.RefreshToken
+    ];
+    var bodies = string.Join('\n', responses.Select(response => response.Body.GetRawText()));
+    Assert.That(secrets.Where(bodies.Contains), Is.Empty);
   }
 
-  private static async Task<ApiResponse> PostAsync(HttpClient client, string path, object body) =>
-    await ApiTestBase.SendAsync(client, HttpMethod.Post, path, JsonSerializer.Serialize(body), CancellationToken.None)
+  private static ActivityListener CreateListener(ConcurrentQueue<string> tags) => new()
+  {
+    ShouldListenTo = _ => true,
+    Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+    ActivityStopped = activity =>
+    {
+      foreach (var tag in activity.TagObjects)
+      {
+        tags.Enqueue($"{tag.Key}={tag.Value}");
+      }
+    }
+  };
+
+  private static async Task<ApiResponse> SendAsync(
+    HttpClient client, string path, object body, HttpStatusCode expected)
+  {
+    var response = await SendAsync(
+        client, HttpMethod.Post, path, JsonSerializer.Serialize(body), CancellationToken.None)
       .ConfigureAwait(false);
+    Assert.That(response.Status, Is.EqualTo(expected));
+    return response;
+  }
 
   private static async Task<string> ReadPasswordHashAsync()
   {

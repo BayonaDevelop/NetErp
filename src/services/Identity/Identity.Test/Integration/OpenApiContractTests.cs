@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Identity.Test.Integration;
 
@@ -7,9 +6,11 @@ namespace Identity.Test.Integration;
 /// Compara el documento generado con specs/002-identity/contracts/identity-api.openapi.yaml.
 /// </summary>
 [TestFixture]
-public sealed partial class OpenApiContractTests
+[Category("FR-021")]
+public sealed class OpenApiContractTests
 {
   private const string BasePath = "/api/v1/identity";
+  private const string PaginationHeader = "X-Pagination";
 
   private JsonElement _document;
 
@@ -23,9 +24,15 @@ public sealed partial class OpenApiContractTests
   }
 
   [Test]
-  public void DocumentContainsTheSevenOperationsAndHealth()
+  [Category("FR-001")]
+  public void ContainsTheSevenOperationsAndHealth()
   {
-    Assert.That(Operations().Select(operation => operation.Key), Is.EquivalentTo(
+    var operations =
+      from path in _document.GetProperty("paths").EnumerateObject()
+      from method in path.Value.EnumerateObject()
+      select $"{method.Name} {path.Name}";
+
+    Assert.That(operations, Is.EquivalentTo(
     [
       $"post {BasePath}/users",
       $"post {BasePath}/login",
@@ -38,34 +45,40 @@ public sealed partial class OpenApiContractTests
     ]));
   }
 
-  [TestCase("post", "/users", "CreateUser", "201 400 503", false)]
-  [TestCase("post", "/login", "Login", "200 400 401 429 503", false)]
-  [TestCase("post", "/refresh-token", "RefreshToken", "200 400 401 503", false)]
-  [TestCase("post", "/logout", "Logout", "204 401 503", true)]
-  [TestCase("get", "/users", "GetCompanyUsers", "200 400 401 503", true)]
-  [TestCase("get", "/users/{id}", "GetUser", "200 400 401 404 503", true)]
-  [TestCase("get", "/roles", "GetRoles", "200 401 503", true)]
-  [TestCase("get", "/health", "GetHealth", "200 503", false)]
+  [TestCase("post", "/users", "CreateUser", "201 400 503", "201", true, false)]
+  [TestCase("post", "/login", "Login", "200 400 401 429 503", "200", true, false)]
+  [TestCase("post", "/refresh-token", "RefreshToken", "200 400 401 503", "200", true, false)]
+  [TestCase("post", "/logout", "Logout", "204 401 503", "", false, true)]
+  [TestCase("get", "/users", "GetCompanyUsers", "200 400 401 503", "200", false, true)]
+  [TestCase("get", "/users/{id}", "GetUser", "200 400 401 404 503", "200", false, true)]
+  [TestCase("get", "/roles", "GetRoles", "200 401 503", "200", false, true)]
+  [TestCase("get", "/health", "GetHealth", "200 503", "200 503", false, false)]
   public void OperationMatchesTheContract(
-    string method, string path, string operationId, string statuses, bool requiresToken)
+    string method, string path, string operationId, string statuses, string statusesWithExample, bool hasBody,
+    bool requiresToken)
   {
-    var operation = _document.GetProperty("paths").GetProperty($"{BasePath}{path}").GetProperty(method);
-    var parameters = operation.GetProperty("parameters").EnumerateArray()
-      .Select(parameter => parameter.GetProperty("name").GetString());
+    var operation = ReadOperation(method, path);
+    var responses = operation.GetProperty("responses");
+    var examples = statusesWithExample.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     Assert.Multiple(() =>
     {
       Assert.That(operation.GetProperty("operationId").GetString(), Is.EqualTo(operationId));
+      Assert.That(operation.GetProperty("summary").GetString(), Is.Not.Empty.And.Not.EqualTo($"{operationId}Summary"));
       Assert.That(
-        operation.GetProperty("responses").EnumerateObject().Select(response => response.Name),
-        Is.EquivalentTo(statuses.Split(' ')));
-      Assert.That(parameters, Does.Contain("Accept-Language"));
+        operation.GetProperty("description").GetString(), Is.Not.Empty.And.Not.EqualTo($"{operationId}Description"));
+      Assert.That(
+        responses.EnumerateObject().Select(response => response.Name), Is.EquivalentTo(statuses.Split(' ')));
+      Assert.That(examples.All(status => HasExample(responses.GetProperty(status))), Is.True, "respuestas");
+      Assert.That(operation.TryGetProperty("requestBody", out var body), Is.EqualTo(hasBody));
+      Assert.That(!hasBody || HasExample(body), Is.True, "petición");
+      Assert.That(ReadParameters(operation).Select(ReadName), Does.Contain("Accept-Language"));
       Assert.That(operation.TryGetProperty("security", out _), Is.EqualTo(requiresToken));
     });
   }
 
   [Test]
-  public void BearerSchemeIsDeclared()
+  public void DeclaresTheBearerScheme()
   {
     var scheme = _document.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
 
@@ -74,11 +87,11 @@ public sealed partial class OpenApiContractTests
   }
 
   [Test]
-  public void PaginationHeaderIsTextWithAJsonExample()
+  [Category("FR-016")]
+  public void DocumentsThePaginationHeaderAsTextWithAJsonExample()
   {
-    var header = _document.GetProperty("paths").GetProperty($"{BasePath}/users").GetProperty("get")
-      .GetProperty("parameters").EnumerateArray()
-      .Single(parameter => parameter.GetProperty("name").GetString() == "X-Pagination");
+    var header = ReadParameters(ReadOperation("get", "/users"))
+      .Single(parameter => string.Compare(ReadName(parameter), PaginationHeader, StringComparison.Ordinal) == 0);
 
     Assert.Multiple(() =>
     {
@@ -90,7 +103,8 @@ public sealed partial class OpenApiContractTests
   }
 
   [Test]
-  public void PropertiesAreInSnakeCase()
+  [Category("FR-020")]
+  public void EveryPropertyNameIsInSnakeCase()
   {
     var names =
       from schema in _document.GetProperty("components").GetProperty("schemas").EnumerateObject()
@@ -98,14 +112,17 @@ public sealed partial class OpenApiContractTests
       from property in schema.Value.GetProperty("properties").EnumerateObject()
       select property.Name;
 
-    Assert.That(names, Is.Not.Empty.And.All.Matches(SnakeCase()));
+    Assert.That(names, Is.Not.Empty.And.All.Match("^[a-z]+(_[a-z]+)*$"));
   }
 
-  private IEnumerable<KeyValuePair<string, JsonElement>> Operations() =>
-    from path in _document.GetProperty("paths").EnumerateObject()
-    from method in path.Value.EnumerateObject()
-    select new KeyValuePair<string, JsonElement>($"{method.Name} {path.Name}", method.Value);
+  private JsonElement ReadOperation(string method, string path) =>
+    _document.GetProperty("paths").GetProperty($"{BasePath}{path}").GetProperty(method);
 
-  [GeneratedRegex("^[a-z]+(_[a-z]+)*$")]
-  private static partial Regex SnakeCase();
+  private static IEnumerable<JsonElement> ReadParameters(JsonElement operation) =>
+    operation.GetProperty("parameters").EnumerateArray();
+
+  private static string ReadName(JsonElement parameter) => parameter.GetProperty("name").GetString()!;
+
+  private static bool HasExample(JsonElement element) =>
+    element.GetProperty("content").EnumerateObject().All(content => content.Value.TryGetProperty("example", out _));
 }

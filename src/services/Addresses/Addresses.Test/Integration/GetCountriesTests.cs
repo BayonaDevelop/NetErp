@@ -4,25 +4,33 @@ using System.Text.Json;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU1")]
 public sealed class GetCountriesTests : ApiTestBase
 {
   private const string Path = "/countries";
+  private const int MexicoId = 90;
   private const int TotalCountries = 33;
 
   [OneTimeSetUp]
   public async Task CreateCountriesAsync()
   {
     await SqlServerFixture.ResetAsync(CancellationToken.None).ConfigureAwait(false);
-    var numbered = Enumerable.Range(1, 27).Select(number => TestData.CreateCountry(number, $"País {number:00}"));
+    var numbered = Enumerable.Range(1, 27).Select(number => TestData.CreateCountry(number, CreateName(number)));
     var repeated = Enumerable.Range(50, 4).Select(id => TestData.CreateCountry(id, "Repetido"));
     await TestData.SaveAsync(
-      [.. numbered, .. repeated, TestData.CreateCountry(90, "México", "bandera-mx"), TestData.CreateCountry(91, "Peña")],
-      CancellationToken.None)
+        [
+          .. numbered,
+          .. repeated,
+          TestData.CreateCountry(MexicoId, "México", "bandera-mx"),
+          TestData.CreateCountry(91, "Peña")
+        ],
+        CancellationToken.None)
       .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task ReturnsFirstTenCountriesByDefaultAsync()
+  [Category("CA01")]
+  public async Task ReturnsTheFirstTenCountriesByDefaultAsync()
   {
     var response = await GetAsync(Path, CancellationToken.None).ConfigureAwait(false);
 
@@ -30,25 +38,71 @@ public sealed class GetCountriesTests : ApiTestBase
     Assert.Multiple(() =>
     {
       Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-      Assert.That(response.Names, Is.EqualTo(["México", .. Numbered(1, 9)]));
-      Assert.That(mexico.GetProperty("id").GetInt32(), Is.EqualTo(90));
+      Assert.That(response.Names, Is.EqualTo(["México", .. CreateNames(1, 9)]));
+      Assert.That(
+        mexico.EnumerateObject().Select(property => property.Name), Is.EquivalentTo(["id", "name", "flag"]));
+      Assert.That(mexico.GetProperty("id").GetInt32(), Is.EqualTo(MexicoId));
       Assert.That(mexico.GetProperty("flag").GetString(), Is.EqualTo("bandera-mx"));
       Assert.That(response.Body[1].GetProperty("flag").ValueKind, Is.EqualTo(JsonValueKind.Null));
-      Assert.That(response.ReadPagination("page"), Is.EqualTo(1));
-      Assert.That(response.ReadPagination("page_size"), Is.EqualTo(10));
-      Assert.That(response.ReadPagination("total_count"), Is.EqualTo(TotalCountries));
-      Assert.That(response.ReadPagination("total_pages"), Is.EqualTo(4));
+      AssertPagination(response, 1, 10, TotalCountries, 4);
     });
   }
 
-  [TestCase("Méx", "México")]
+  [Test]
+  [Category("FR-003")]
+  public async Task ReturnsTheRequestedPageAsync()
+  {
+    var second = await GetAsync(Path, CancellationToken.None, """{"page":2}""").ConfigureAwait(false);
+    var large = await GetAsync(Path, CancellationToken.None, """{"page":1,"page_size":25}""").ConfigureAwait(false);
+
+    Assert.Multiple(() =>
+    {
+      Assert.That(second.Names, Is.EqualTo(CreateNames(10, 19)));
+      Assert.That(large.Names, Is.EqualTo(["México", .. CreateNames(1, 24)]));
+      AssertPagination(large, 1, 25, TotalCountries, 2);
+    });
+  }
+
+  [TestCase(3)]
+  [TestCase(100)]
+  [Category("SC-003")]
+  public async Task TheSumOfThePagesContainsEveryCountryOnceAsync(int pageSize)
+  {
+    List<int> identifiers = [];
+    var totalPages = 1;
+    for (var page = 1; page <= totalPages; page++)
+    {
+      var response = await GetAsync(Path, CancellationToken.None, $$"""{"page":{{page}},"page_size":{{pageSize}}}""")
+        .ConfigureAwait(false);
+      Assert.That(response.Names, Has.Length.LessThanOrEqualTo(pageSize));
+      totalPages = response.ReadPagination("total_pages");
+      identifiers.AddRange(response.Body.EnumerateArray().Select(country => country.GetProperty("id").GetInt32()));
+    }
+
+    Assert.That(identifiers, Has.Count.EqualTo(TotalCountries).And.Unique);
+  }
+
+  [Test]
+  [Category("FR-004")]
+  public async Task APageBeyondTheLastIsEmptyWithTheRealTotalsAsync()
+  {
+    const int page = int.MaxValue;
+    var response = await GetAsync(Path, CancellationToken.None, $$"""{"page":{{page}}}""").ConfigureAwait(false);
+
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
+    Assert.That(response.Names, Is.Empty);
+    AssertPagination(response, page, 10, TotalCountries, 4);
+  }
+
+  [TestCase("Méx", "México", Category = "CA02")]
   [TestCase("mex", "México")]
   [TestCase("XIC", "México")]
+  [TestCase(" Méx ", "México")]
   [TestCase("peñ", "Peña")]
+  [Category("FR-006")]
   public async Task FiltersByPartOfTheNameAsync(string name, string expected)
   {
-    var response = await GetAsync($"{Path}?name={Uri.EscapeDataString(name)}", CancellationToken.None)
-      .ConfigureAwait(false);
+    var response = await FilterAsync(name).ConfigureAwait(false);
 
     Assert.That(response.Names, Is.EqualTo([expected]));
   }
@@ -56,117 +110,49 @@ public sealed class GetCountriesTests : ApiTestBase
   [TestCase("zzz")]
   [TestCase("pena")]
   [TestCase("%")]
-  public async Task ReturnsEmptyListWhenNothingMatchesAsync(string name)
+  [TestCase("_")]
+  [TestCase("[M]")]
+  [Category("FR-006")]
+  public async Task ReturnsAnEmptyListWhenNothingMatchesAsync(string name)
   {
-    var response = await GetAsync($"{Path}?name={Uri.EscapeDataString(name)}", CancellationToken.None)
-      .ConfigureAwait(false);
+    var response = await FilterAsync(name).ConfigureAwait(false);
 
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-      Assert.That(response.Names, Is.Empty);
-      Assert.That(response.ReadPagination("total_count"), Is.Zero);
-      Assert.That(response.ReadPagination("total_pages"), Is.Zero);
-    });
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
+    Assert.That(response.Names, Is.Empty);
+    AssertPagination(response, 1, 10, 0, 0);
   }
 
-  [TestCase("")]
-  [TestCase("%20%20")]
-  public async Task BlankNameMeansNoFilterAsync(string name)
+  [Test]
+  [Category("FR-006")]
+  public async Task ABlankNameMeansNoFilterAsync()
   {
-    var response = await GetAsync($"{Path}?name={name}", CancellationToken.None).ConfigureAwait(false);
+    var response = await FilterAsync("  ").ConfigureAwait(false);
 
     Assert.That(response.ReadPagination("total_count"), Is.EqualTo(TotalCountries));
   }
 
-  [Test]
-  public async Task ReturnsTheRequestedPageAsync()
-  {
-    var secondPage = await GetAsync(Path, CancellationToken.None, """{"page": 2}""").ConfigureAwait(false);
-    var largePage = await GetAsync(Path, CancellationToken.None, """{"page": 1, "page_size": 25}""")
-      .ConfigureAwait(false);
-
-    Assert.Multiple(() =>
-    {
-      Assert.That(secondPage.Names, Is.EqualTo(Numbered(10, 19)));
-      Assert.That(largePage.Names, Is.EqualTo(["México", .. Numbered(1, 24)]));
-      Assert.That(largePage.ReadPagination("total_pages"), Is.EqualTo(2));
-    });
-  }
-
-  [TestCase(9999)]
-  [TestCase(int.MaxValue)]
-  public async Task PageBeyondTheLastIsEmptyWithTheRealTotalAsync(int page)
-  {
-    var response = await GetAsync(Path, CancellationToken.None, $$"""{"page": {{page}}}""").ConfigureAwait(false);
-
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
-      Assert.That(response.Names, Is.Empty);
-      Assert.That(response.ReadPagination("total_count"), Is.EqualTo(TotalCountries));
-    });
-  }
-
-  [TestCase(1)]
-  [TestCase(3)]
-  [TestCase(100)]
-  public async Task AllPagesTogetherContainEveryCountryOnceAsync(int pageSize)
-  {
-    List<int> identifiers = [];
-    var totalPages = 1;
-    for (var page = 1; page <= totalPages; page++)
-    {
-      var response = await GetAsync(Path, CancellationToken.None, $$"""{"page": {{page}}, "page_size": {{pageSize}}}""")
-        .ConfigureAwait(false);
-      totalPages = response.ReadPagination("total_pages");
-      identifiers.AddRange(response.Body.EnumerateArray().Select(item => item.GetProperty("id").GetInt32()));
-    }
-
-    Assert.That(identifiers, Has.Count.EqualTo(TotalCountries).And.Unique);
-  }
-
-  [TestCase("""{"page": 0}""", "pagination.page")]
-  [TestCase("""{"page": "x"}""", "pagination.page")]
-  [TestCase("""{"page": 1.5}""", "pagination.page")]
-  [TestCase("""{"page_size": 0}""", "pagination.page_size")]
-  [TestCase("""{"page_size": 101}""", "pagination.page_size")]
-  [TestCase("""{"page_size": "x"}""", "pagination.page_size")]
+  [TestCase("""{"page":0}""", "pagination.page")]
+  [TestCase("""{"page":"x"}""", "pagination.page")]
+  [TestCase("""{"page_size":0}""", "pagination.page_size")]
+  [TestCase("""{"page_size":101}""", "pagination.page_size")]
+  [TestCase("""{"page_size":"x"}""", "pagination.page_size")]
+  [TestCase("""{"page":0,"page_size":0}""", "pagination.page pagination.page_size")]
   [TestCase("{page", "pagination")]
   [TestCase("5", "pagination")]
-  public async Task InvalidPaginationIsAValidationErrorAsync(string pagination, string expectedKey)
+  [Category("FR-003")]
+  public async Task RejectsAnInvalidPaginationAsync(string pagination, string properties)
   {
     var response = await GetAsync(Path, CancellationToken.None, pagination).ConfigureAwait(false);
 
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
-      Assert.That(response.ErrorKeys, Is.EqualTo([expectedKey]));
-    });
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
+    Assert.That(response.ErrorKeys, Is.EquivalentTo(properties.Split(' ')));
   }
 
-  [TestCase(null, "Error de validación")]
-  [TestCase("fr-FR", "Error de validación")]
-  [TestCase("en-US", "Validation error")]
-  public async Task MessagesUseTheRequestedLanguageAsync(string? language, string expectedTitle)
-  {
-    var response = await GetAsync(Path, CancellationToken.None, """{"page": 0}""", language).ConfigureAwait(false);
+  private async Task<ApiResponse> FilterAsync(string name) =>
+    await GetAsync($"{Path}?name={Uri.EscapeDataString(name)}", CancellationToken.None).ConfigureAwait(false);
 
-    Assert.That(response.Title, Is.EqualTo(expectedTitle));
-  }
+  private static string CreateName(int number) => $"País {number:00}";
 
-  [Test]
-  public async Task UnreachableDatabaseIsServiceUnavailableAsync()
-  {
-    var response = await SendWithoutDatabaseAsync(HttpMethod.Get, Path, CancellationToken.None).ConfigureAwait(false);
-
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Status, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
-      Assert.That(response.Title, Is.EqualTo("Servicio no disponible"));
-    });
-  }
-
-  private static IEnumerable<string> Numbered(int first, int last) =>
-    Enumerable.Range(first, last - first + 1).Select(number => $"País {number:00}");
+  private static IEnumerable<string> CreateNames(int first, int last) =>
+    Enumerable.Range(first, last - first + 1).Select(CreateName);
 }

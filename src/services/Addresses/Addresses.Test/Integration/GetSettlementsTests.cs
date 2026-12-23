@@ -3,6 +3,7 @@ using Addresses.Domain.Entities;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU6")]
 public sealed class GetSettlementsTests : ChildCatalogTestBase
 {
   private Hierarchy _hierarchy = null!;
@@ -17,44 +18,41 @@ public sealed class GetSettlementsTests : ChildCatalogTestBase
     _hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
     var other = new Locality { MunicipalityId = _hierarchy.MunicipalityId, Code = 2, Name = "Otra" };
     await TestData.SaveAsync([other], CancellationToken.None).ConfigureAwait(false);
-    var settlements = Enumerable.Range(1, 9).Select(number => Create(_hierarchy.LocalityId, $"Colonia {number:00}"));
+    var settlements = Enumerable.Range(1, TotalChildren - 3)
+      .Select(number => Create(_hierarchy.LocalityId, $"Colonia {number:00}"));
     await TestData.SaveAsync(
-      [.. settlements,
-        Create(_hierarchy.LocalityId, "Providencia", "44630"),
-        Create(_hierarchy.LocalityId, "Providencia", "44639"),
-        Create(other.Id, "Americana Norte")],
-      CancellationToken.None)
+        [
+          .. settlements,
+          Create(_hierarchy.LocalityId, "Providencia", "44630"),
+          Create(_hierarchy.LocalityId, "Providencia", "44639"),
+          Create(other.Id, "Americana Norte")
+        ],
+        CancellationToken.None)
       .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task ReturnsTheSettlementsOfTheLocalityAsync()
-  {
-    var response = await GetChildrenAsync(_hierarchy.LocalityId, CancellationToken.None).ConfigureAwait(false);
-
-    AssertFirstPageOfTwelve(response, "Americana");
-    AssertOnlyIdAndName(response);
-  }
+  [Category("CA11")]
+  public async Task ReturnsTheSettlementsOfTheLocalityAsync() =>
+    await AssertPagesOfTwelveAsync(_hierarchy.LocalityId, TestData.SettlementName, "id", "name").ConfigureAwait(false);
 
   [Test]
+  [Category("CA12")]
   public async Task FiltersByNameWithinTheLocalityAsync()
   {
     var response = await GetChildrenAsync(_hierarchy.LocalityId, CancellationToken.None, "Amer").ConfigureAwait(false);
 
-    Assert.That(response.Names, Is.EqualTo(["Americana"]));
+    Assert.That(response.Names, Is.EqualTo([TestData.SettlementName]));
   }
 
   [Test]
-  public async Task RepeatedSettlementsAreSeparateResultsAsync()
+  public async Task SettlementsThatOnlyDifferInTheZipCodeAreSeparateResultsAsync()
   {
     var response = await GetChildrenAsync(_hierarchy.LocalityId, CancellationToken.None, "Providencia")
       .ConfigureAwait(false);
 
-    Assert.Multiple(() =>
-    {
-      Assert.That(response.Names, Is.EqualTo(["Providencia", "Providencia"]));
-      Assert.That(response.Body.EnumerateArray().Select(item => item.GetProperty("id").GetInt64()), Is.Unique);
-    });
+    Assert.That(response.Names, Is.EqualTo(["Providencia", "Providencia"]));
+    Assert.That(response.Body.EnumerateArray().Select(item => item.GetProperty("id").GetInt64()), Is.Unique);
   }
 
   private Settlement Create(long localityId, string name, string? zipCode = null) => new()

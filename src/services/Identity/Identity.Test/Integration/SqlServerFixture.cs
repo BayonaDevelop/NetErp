@@ -18,6 +18,8 @@ public sealed class SqlServerFixture
   private static readonly string[] TablesInDeletionOrder =
     ["RefreshTokens", "LoginAttempts", "UserRoles", "Users", "Roles"];
 
+  private TestDatabaseLock? _databaseLock;
+
   public static string ConnectionString { get; private set; } = string.Empty;
 
   [OneTimeSetUp]
@@ -25,6 +27,7 @@ public sealed class SqlServerFixture
   {
     var connectionString = ReadTestConnectionString();
     await EnsureCollationAsync(connectionString, CancellationToken.None).ConfigureAwait(false);
+    _databaseLock = await TestDatabaseLock.AcquireAsync(connectionString, CancellationToken.None).ConfigureAwait(false);
     ConnectionString = connectionString;
     await DropTablesAsync(CancellationToken.None).ConfigureAwait(false);
     await ExecuteAsync(
@@ -38,12 +41,15 @@ public sealed class SqlServerFixture
   [OneTimeTearDown]
   public async Task StopAsync()
   {
-    if (string.IsNullOrEmpty(ConnectionString))
+    if (_databaseLock is null)
     {
       return;
     }
 
-    await DropTablesAsync(CancellationToken.None).ConfigureAwait(false);
+    await using (_databaseLock.ConfigureAwait(false))
+    {
+      await DropTablesAsync(CancellationToken.None).ConfigureAwait(false);
+    }
   }
 
   public static IdentityDbContext CreateContext() =>

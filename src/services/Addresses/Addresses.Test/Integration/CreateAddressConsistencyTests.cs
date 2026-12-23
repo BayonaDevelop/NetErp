@@ -3,10 +3,12 @@ using System.Net;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU8")]
 public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
 {
   [Test]
-  public async Task IdenticalAddressReturnsTheExistingIdentifierAsync()
+  [Category("FR-017")]
+  public async Task AnIdenticalAddressReturnsTheExistingIdentifierAsync()
   {
     var body = AddressBody(StreetBody("Roble", "Nueva Esperanza"), streetA: StreetBody());
     var first = await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
@@ -19,33 +21,37 @@ public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
       Assert.That(first.Status, Is.EqualTo(HttpStatusCode.Created));
       Assert.That(second.Status, Is.EqualTo(HttpStatusCode.OK));
       Assert.That(second.Location, Is.Null);
-      Assert.That(
-        second.Body.GetProperty("id").GetInt64(), Is.EqualTo(first.Body.GetProperty("id").GetInt64()));
+      Assert.That(second.Number("id"), Is.EqualTo(first.Number("id")));
     });
     await AssertCountsAsync(settlements: 2, streets: 2, addresses: 1, CancellationToken.None).ConfigureAwait(false);
   }
 
   [Test]
+  [Category("FR-017")]
   public async Task MissingAndBlankValuesAreTheSameAsync()
   {
-    var body = AddressBody(StreetBody());
-    body["internal_number"] = null;
-    body["indications"] = null;
-    await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
-    body["internal_number"] = string.Empty;
-    body["indications"] = "  ";
+    string[] optional = ["internal_number", "external_number", "indications"];
+    var missing = AddressBody(StreetBody());
+    var blank = AddressBody(StreetBody());
+    foreach (var property in optional)
+    {
+      missing[property] = null;
+      blank[property] = "  ";
+    }
 
-    var response = await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
+    var first = await PostAsync(missing, CancellationToken.None).ConfigureAwait(false);
+    var second = await PostAsync(blank, CancellationToken.None).ConfigureAwait(false);
 
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
+    Assert.That(second.Status, Is.EqualTo(HttpStatusCode.OK));
+    Assert.That(second.Number("id"), Is.EqualTo(first.Number("id")));
   }
 
   [TestCase("zip_code", null)]
   [TestCase("internal_number", "4b")]
   [TestCase("external_number", "124")]
-  [TestCase("indications", "Portón blanco")]
-  [TestCase("indications", null)]
-  public async Task AddressWithOneDifferentValueIsAnotherAddressAsync(string property, string? value)
+  [TestCase("indications", "Porton negro")]
+  [Category("FR-017")]
+  public async Task AnAddressWithADifferentValueIsAnotherAddressAsync(string property, string? value)
   {
     var body = AddressBody(StreetBody());
     await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
@@ -57,8 +63,9 @@ public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
   }
 
   [TestCase("street_a")]
-  [TestCase("street_b")]
-  public async Task AddressWithADifferentReferenceStreetIsAnotherAddressAsync(string property)
+  [TestCase("street_b", Category = "FR-010")]
+  [Category("FR-017")]
+  public async Task AnAddressWithADifferentReferenceStreetIsAnotherAddressAsync(string property)
   {
     var body = AddressBody(StreetBody());
     await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
@@ -71,12 +78,11 @@ public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
   }
 
   [Test]
+  [Category("FR-016")]
   public async Task NothingIsSavedWhenTheAddressFailsAsync()
   {
-    await SqlServerFixture
-      .ExecuteAsync(
-        "ALTER TABLE [addresses].[Addresses] ADD CONSTRAINT [CK_Failure] CHECK ([ExternalNumber] <> '123')",
-        CancellationToken.None)
+    await ExecuteAsync(
+        "ALTER TABLE [addresses].[Addresses] ADD CONSTRAINT [CK_Failure] CHECK ([ExternalNumber] <> '123')")
       .ConfigureAwait(false);
     try
     {
@@ -88,9 +94,10 @@ public sealed class CreateAddressConsistencyTests : CreateAddressTestBase
     }
     finally
     {
-      await SqlServerFixture
-        .ExecuteAsync("ALTER TABLE [addresses].[Addresses] DROP CONSTRAINT [CK_Failure]", CancellationToken.None)
-        .ConfigureAwait(false);
+      await ExecuteAsync("ALTER TABLE [addresses].[Addresses] DROP CONSTRAINT [CK_Failure]").ConfigureAwait(false);
     }
   }
+
+  private static async Task ExecuteAsync(string sql) =>
+    await SqlServerFixture.ExecuteAsync(sql, CancellationToken.None).ConfigureAwait(false);
 }

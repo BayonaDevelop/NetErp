@@ -79,6 +79,13 @@ public abstract class ApiTestBase
     return tokens.AccessToken;
   }
 
+  protected async Task<ApiResponse> RefreshAsync(string token, string? forwardedFor = null) =>
+    await PostAsync("/refresh-token", TestData.RefreshRequest(token), CancellationToken.None, forwardedFor: forwardedFor)
+      .ConfigureAwait(false);
+
+  protected async Task<ApiResponse> LogoutAsync(string? token) =>
+    await PostAsync("/logout", null, CancellationToken.None, token).ConfigureAwait(false);
+
   protected static async Task<ApiResponse> SendWithoutDatabaseAsync(
     HttpMethod method, string path, CancellationToken cancellationToken, object? body = null,
     string? token = null, string? language = null)

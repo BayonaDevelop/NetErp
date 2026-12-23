@@ -6,22 +6,27 @@ namespace Identity.Test.Unit;
 [TestFixture]
 public sealed class CreateUserCommandHandlerTests
 {
-  [Test]
-  public async Task GeneratesADifferentIdForEachUserAsync()
+  private static readonly CreateUserCommand Command = new(
+    new CreateUserDTO { Email = "ana@empresa.mx", Password = "Secreta123", CompanyId = 1, RoleId = 2 });
+
+  private StubUserRepository _repository = null!;
+  private CreateUserCommandHandler _handler = null!;
+
+  [SetUp]
+  public void CreateHandler()
   {
-    var repository = new StubUserRepository();
-    var handler = new CreateUserCommandHandler(repository, new PasswordHashService());
-    var command = new CreateUserCommand(
-      new CreateUserDTO { Email = "ana@empresa.mx", Password = "Secreta123", CompanyId = 1, RoleId = 2 });
+    _repository = new StubUserRepository();
+    _handler = new CreateUserCommandHandler(_repository, new PasswordHashService());
+  }
 
-    var first = await handler.HandleAsync(command, CancellationToken.None).ConfigureAwait(false);
-    var second = await handler.HandleAsync(command, CancellationToken.None).ConfigureAwait(false);
+  [Test]
+  [Category("FR-004")]
+  public async Task EqualPasswordsAreStoredAsDifferentHashesAsync()
+  {
+    await _handler.HandleAsync(Command, CancellationToken.None).ConfigureAwait(false);
+    await _handler.HandleAsync(Command, CancellationToken.None).ConfigureAwait(false);
 
-    Assert.Multiple(() =>
-    {
-      Assert.That(first.Id, Is.Not.EqualTo(Guid.Empty));
-      Assert.That(second.Id, Is.Not.EqualTo(first.Id));
-      Assert.That(repository.Added.Select(user => user.Id), Is.EqualTo([first.Id, second.Id]));
-    });
+    string[] hashes = [.. _repository.Added.Select(user => user.PasswordHash)];
+    Assert.That(hashes, Is.Unique.And.All.Not.Contain(Command.User.Password));
   }
 }

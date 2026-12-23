@@ -3,37 +3,41 @@ using Identity.Application.Session;
 namespace Identity.Test.Unit;
 
 [TestFixture]
+[Category("FR-010")]
 public sealed class LockoutPolicyTests
 {
   private static readonly DateTime Start = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
 
-  [TestCase(new[] { 0, 1, 2 }, 2, true)]
-  [TestCase(new[] { 0, 1, 2 }, 11, true)]
-  [TestCase(new[] { 0, 1, 2 }, 12, false)]
-  [TestCase(new[] { 0, 1, 2, 13 }, 13, false)]
-  [TestCase(new[] { 0, 9, 12 }, 12, false)]
-  [TestCase(new[] { 0, 1 }, 2, false)]
-  [TestCase(new int[0], 0, false)]
-  public void DecidesTheLockFromTheFailures(int[] failureMinutes, int nowMinute, bool locked)
+  [TestCase(new int[0], TestName = "NoFailuresDoNotLock")]
+  [TestCase(new[] { 0, 1 }, TestName = "TwoFailuresDoNotLock")]
+  [TestCase(new[] { 0, 6, 12 }, TestName = "ThreeFailuresInMoreThanTenMinutesDoNotLock")]
+  [TestCase(new[] { 0, 5, 10 }, TestName = "AFailureExactlyTenMinutesOldDoesNotCount")]
+  public void IsNotLocked(int[] failureMinutes)
   {
-    List<DateTime> failures = [.. failureMinutes.Select(minute => Start.AddMinutes(minute))];
+    var failures = CreateFailures(failureMinutes);
 
-    Assert.That(LockoutPolicy.IsLocked(failures, Start.AddMinutes(nowMinute)), Is.EqualTo(locked));
+    Assert.That(LockoutPolicy.IsLocked(failures, failures.DefaultIfEmpty(Start).Max()), Is.False);
   }
 
-  [Test]
-  public void LockLastsExactlyTenMinutesFromTheThirdFailure()
+  [TestCase(new[] { 0, 0, 0 }, TestName = "SimultaneousFailuresLock")]
+  [TestCase(new[] { 0, 4, 9 }, TestName = "ThreeFailuresWithinTenMinutesLock")]
+  [TestCase(new[] { 9, 0, 4 }, TestName = "TheOrderOfTheFailuresDoesNotMatter")]
+  public void IsLockedForTenMinutesFromTheThirdFailure(int[] failureMinutes)
   {
-    List<DateTime> failures = [Start, Start, Start];
+    var failures = CreateFailures(failureMinutes);
+    var end = failures.Max().AddMinutes(10);
 
     Assert.Multiple(() =>
     {
-      Assert.That(LockoutPolicy.IsLocked(failures, Start.AddMinutes(10).AddSeconds(-1)), Is.True);
-      Assert.That(LockoutPolicy.IsLocked(failures, Start.AddMinutes(10)), Is.False);
+      Assert.That(LockoutPolicy.IsLocked(failures, failures.Max()), Is.True);
+      Assert.That(LockoutPolicy.IsLocked(failures, end.AddSeconds(-1)), Is.True);
+      Assert.That(LockoutPolicy.IsLocked(failures, end), Is.False);
     });
   }
 
   [Test]
-  public void ReadsOnlyTheLastTwentyMinutes() =>
-    Assert.That(LockoutPolicy.Window, Is.EqualTo(TimeSpan.FromMinutes(20)));
+  public void ReadsEnoughHistoryToFindTheFirstFailureOfALock() =>
+    Assert.That(LockoutPolicy.Window, Is.EqualTo(2 * LockoutPolicy.LockDuration));
+
+  private static List<DateTime> CreateFailures(int[] minutes) => [.. minutes.Select(minute => Start.AddMinutes(minute))];
 }
