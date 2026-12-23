@@ -3,9 +3,10 @@ using Addresses.Domain.Entities;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU7")]
 public sealed class GetStreetsTests : ChildCatalogTestBase
 {
-  private Hierarchy _hierarchy = null!;
+  private long _settlementId;
 
   protected override string Path => "/streets";
 
@@ -14,34 +15,32 @@ public sealed class GetStreetsTests : ChildCatalogTestBase
   [OneTimeSetUp]
   public async Task CreateStreetsAsync()
   {
-    _hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
+    var hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
+    _settlementId = hierarchy.SettlementId;
     var other = new Settlement
     {
-      LocalityId = _hierarchy.LocalityId,
-      SettlementTypeId = _hierarchy.SettlementTypeId,
+      LocalityId = hierarchy.LocalityId,
+      SettlementTypeId = hierarchy.SettlementTypeId,
       Name = "Otra"
     };
     await TestData.SaveAsync([other], CancellationToken.None).ConfigureAwait(false);
-    var streets = Enumerable.Range(1, 11).Select(number => Create(_hierarchy.SettlementId, $"Calle {number:00}"));
+    var streets = Enumerable.Range(1, TotalChildren - 1).Select(number => Create(_settlementId, $"Calle {number:00}"));
     await TestData.SaveAsync([.. streets, Create(other.Id, "Juárez")], CancellationToken.None).ConfigureAwait(false);
   }
 
   [Test]
-  public async Task ReturnsTheStreetsOfTheSettlementAsync()
-  {
-    var response = await GetChildrenAsync(_hierarchy.SettlementId, CancellationToken.None).ConfigureAwait(false);
-
-    AssertFirstPageOfTwelve(response, "Av. Juárez");
-    AssertOnlyIdAndName(response);
-  }
+  [Category("CA13")]
+  public async Task ReturnsTheStreetsOfTheSettlementAsync() =>
+    await AssertPagesOfTwelveAsync(_settlementId, TestData.StreetName, "id", "name").ConfigureAwait(false);
 
   [TestCase("Juár")]
   [TestCase("juar")]
+  [Category("CA14")]
   public async Task FiltersByNameWithinTheSettlementAsync(string name)
   {
-    var response = await GetChildrenAsync(_hierarchy.SettlementId, CancellationToken.None, name).ConfigureAwait(false);
+    var response = await GetChildrenAsync(_settlementId, CancellationToken.None, name).ConfigureAwait(false);
 
-    Assert.That(response.Names, Is.EqualTo(["Av. Juárez"]));
+    Assert.That(response.Names, Is.EqualTo([TestData.StreetName]));
   }
 
   private static Street Create(long settlementId, string name) => new() { SettlementId = settlementId, Name = name };

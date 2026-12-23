@@ -3,6 +3,7 @@ using System.Net;
 namespace Identity.Test.Integration;
 
 [TestFixture]
+[Category("FR-024")]
 public sealed class ServiceUnavailableTests
 {
   private IdentityApiFactory _factory = null!;
@@ -23,34 +24,29 @@ public sealed class ServiceUnavailableTests
     _factory.Dispose();
   }
 
-  [TestCase("/users", """{"email":"ana@empresa.mx","password":"Secreta123","company_id":1,"role_id":2}""")]
-  [TestCase("/login", """{"email":"ana@empresa.mx","password":"Secreta123","company_id":1}""")]
-  [TestCase("/refresh-token", """{"refresh_token":"abc"}""")]
-  public async Task CommandsAreUnavailableWithoutDatabaseAsync(string path, string json)
-  {
-    var response = await ApiTestBase.SendAsync(_client, HttpMethod.Post, path, json, CancellationToken.None)
-      .ConfigureAwait(false);
-
-    AssertUnavailable(response, "Servicio no disponible");
-  }
-
-  [TestCase("/roles")]
-  [TestCase("/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70")]
-  [TestCase("/users?company_id=1")]
-  public async Task QueriesAreUnavailableWithoutDatabaseAsync(string path)
+  [TestCase("POST", "/users", """{"email":"ana@empresa.mx","password":"Secreta123","company_id":1,"role_id":2}""")]
+  [TestCase("POST", "/login", """{"email":"ana@empresa.mx","password":"Secreta123","company_id":1}""")]
+  [TestCase("POST", "/refresh-token", """{"refresh_token":"abc"}""")]
+  [TestCase("GET", "/users?company_id=1", null)]
+  [TestCase("GET", "/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70", null)]
+  [TestCase("GET", "/roles", null)]
+  public async Task EveryOperationIsUnavailableWithoutTheDatabaseAsync(string method, string path, string? json)
   {
     var token = TokenForgery.Create(Guid.CreateVersion7(), _factory.Clock.GetUtcNow().UtcDateTime);
 
-    var response = await ApiTestBase.SendAsync(
-        _client, HttpMethod.Get, path, null, CancellationToken.None, token, language: "en-US")
-      .ConfigureAwait(false);
+    var spanish = await SendAsync(null).ConfigureAwait(false);
+    var english = await SendAsync("en-US").ConfigureAwait(false);
 
-    AssertUnavailable(response, "Service unavailable");
-  }
+    Assert.Multiple(() =>
+    {
+      Assert.That(spanish.Status, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+      Assert.That(spanish.Title, Is.EqualTo("Servicio no disponible"));
+      Assert.That(english.Title, Is.EqualTo("Service unavailable"));
+    });
 
-  private static void AssertUnavailable(ApiResponse response, string title)
-  {
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
-    Assert.That(response.Title, Is.EqualTo(title));
+    async Task<ApiResponse> SendAsync(string? language) =>
+      await ApiTestBase.SendAsync(
+          _client, HttpMethod.Parse(method), path, json, CancellationToken.None, token, language: language)
+        .ConfigureAwait(false);
   }
 }

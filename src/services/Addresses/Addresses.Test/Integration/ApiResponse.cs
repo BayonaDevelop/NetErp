@@ -14,6 +14,17 @@ public sealed record ApiResponse(HttpStatusCode Status, JsonElement Body, string
   public string[] ErrorKeys =>
     Body.TryGetProperty("errors", out var errors) ? [.. errors.EnumerateObject().Select(error => error.Name)] : [];
 
+  public string? FirstError(string key) =>
+    Body.GetProperty("errors").GetProperty(key)[0].GetString();
+
+  public string? Text(string property) => Body.GetProperty(property).GetString();
+
+  public long? Number(string property)
+  {
+    var value = Body.GetProperty(property);
+    return value.ValueKind == JsonValueKind.Null ? null : value.GetInt64();
+  }
+
   public int ReadPagination(string property)
   {
     using var document = JsonDocument.Parse(Pagination!);

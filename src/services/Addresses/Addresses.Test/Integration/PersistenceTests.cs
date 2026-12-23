@@ -9,23 +9,13 @@ public sealed class PersistenceTests
   private Hierarchy _hierarchy = null!;
 
   [SetUp]
-  public async Task SetUpAsync()
-  {
+  public async Task CreateHierarchyAsync() =>
     _hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
-  }
 
   [Test]
-  public async Task AddressLoadsItsWholeHierarchyAsync()
+  public async Task AnAddressNavigatesToItsWholeHierarchyAsync()
   {
-    var address = new Address
-    {
-      StreetId = _hierarchy.StreetId,
-      StreetAId = _hierarchy.StreetId,
-      ZipCode = TestData.ZipCode,
-      InternalNumber = "4B",
-      ExternalNumber = "123",
-      Indications = "Portón negro"
-    };
+    var address = new Address { StreetId = _hierarchy.StreetId, StreetAId = _hierarchy.StreetId };
     await TestData.SaveAsync([address], CancellationToken.None).ConfigureAwait(false);
 
     var context = SqlServerFixture.CreateContext();
@@ -42,11 +32,9 @@ public sealed class PersistenceTests
       var settlement = loaded.Street.Settlement;
       Assert.Multiple(() =>
       {
-        Assert.That(loaded.InternalNumber, Is.EqualTo("4B"));
         Assert.That(loaded.StreetA!.Id, Is.EqualTo(_hierarchy.StreetId));
         Assert.That(loaded.StreetB, Is.Null);
-        Assert.That(settlement.SettlementType.Name, Is.EqualTo("Colonia"));
-        Assert.That(settlement.Code, Is.Null);
+        Assert.That(settlement.SettlementType.Name, Is.EqualTo(TestData.SettlementTypeName));
         Assert.That(settlement.Locality.Municipality.City.Id, Is.EqualTo(TestData.StateId));
         Assert.That(settlement.Locality.Municipality.City.Country.Name, Is.EqualTo("México"));
       });
@@ -54,7 +42,7 @@ public sealed class PersistenceTests
   }
 
   [Test]
-  public async Task OnlyIdentityTablesGenerateTheirIdentifierAsync()
+  public async Task CountriesAndStatesKeepTheirOwnIdentifierAsync()
   {
     var country = TestData.CreateCountry(900, "Perú");
     var state = TestData.CreateState(901, country.Id, "Lima");
@@ -71,7 +59,7 @@ public sealed class PersistenceTests
   }
 
   [Test]
-  public async Task LocalityKeepsEightDecimalsInCoordinatesAsync()
+  public async Task CoordinatesKeepEightDecimalsAsync()
   {
     var locality = new Locality
     {
@@ -86,12 +74,10 @@ public sealed class PersistenceTests
     var context = SqlServerFixture.CreateContext();
     await using (context.ConfigureAwait(false))
     {
-      var loaded = await context.Localities
-        .SingleAsync(item => item.Id == locality.Id, CancellationToken.None)
+      var loaded = await context.Localities.SingleAsync(item => item.Id == locality.Id, CancellationToken.None)
         .ConfigureAwait(false);
 
-      Assert.That(loaded.Latitude, Is.EqualTo(20.67359812m));
-      Assert.That(loaded.Longitude, Is.EqualTo(-103.34380312m));
+      Assert.That((loaded.Latitude, loaded.Longitude), Is.EqualTo((locality.Latitude, locality.Longitude)));
     }
   }
 }

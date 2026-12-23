@@ -7,21 +7,22 @@ public abstract class ApiTestBase
 {
   protected const string BasePath = "/api/v1/addresses";
 
-  private AddressesApiFactory _factory = null!;
   private HttpClient _client = null!;
+
+  protected AddressesApiFactory Factory { get; private set; } = null!;
 
   [OneTimeSetUp]
   public void StartApi()
   {
-    _factory = new AddressesApiFactory();
-    _client = _factory.CreateClient();
+    Factory = new AddressesApiFactory();
+    _client = Factory.CreateClient();
   }
 
   [OneTimeTearDown]
   public void StopApi()
   {
     _client.Dispose();
-    _factory.Dispose();
+    Factory.Dispose();
   }
 
   protected async Task<ApiResponse> GetAsync(
@@ -46,7 +47,14 @@ public abstract class ApiTestBase
     return await SendAsync(client, method, path, json, null, language, cancellationToken).ConfigureAwait(false);
   }
 
-  private static async Task<ApiResponse> SendAsync(
+  protected static void AssertPagination(
+    ApiResponse response, int page, int pageSize, int totalCount, int totalPages)
+  {
+    string[] properties = ["page", "page_size", "total_count", "total_pages"];
+    Assert.That(properties.Select(response.ReadPagination), Is.EqualTo([page, pageSize, totalCount, totalPages]));
+  }
+
+  protected static async Task<ApiResponse> SendAsync(
     HttpClient client, HttpMethod method, string path, string? json, string? pagination, string? language,
     CancellationToken cancellationToken)
   {

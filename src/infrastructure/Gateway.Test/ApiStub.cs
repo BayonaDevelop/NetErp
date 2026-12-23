@@ -7,27 +7,27 @@ namespace Gateway.Test;
 /// <summary>
 /// Servicio que responde con los datos de la petición recibida, para comprobar qué reenvía el Gateway.
 /// </summary>
-internal sealed class AddressesApiStub : IAsyncDisposable
+internal sealed class ApiStub : IAsyncDisposable
 {
   public const string PaginationResponse = """{"page":2,"page_size":5,"total_count":57,"total_pages":12}""";
 
   private readonly WebApplication _app;
 
-  private AddressesApiStub(WebApplication app)
+  private ApiStub(WebApplication app)
   {
     _app = app;
   }
 
   public string Address => _app.Urls.Single();
 
-  public static async Task<AddressesApiStub> StartAsync(CancellationToken cancellationToken)
+  public static async Task<ApiStub> StartAsync(CancellationToken cancellationToken)
   {
     var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
     builder.WebHost.UseKestrelCore().UseUrls("http://127.0.0.1:0");
     var app = builder.Build();
     app.Run(async context => await EchoAsync(context, context.RequestAborted).ConfigureAwait(false));
     await app.StartAsync(cancellationToken).ConfigureAwait(false);
-    return new AddressesApiStub(app);
+    return new ApiStub(app);
   }
 
   public async ValueTask DisposeAsync()

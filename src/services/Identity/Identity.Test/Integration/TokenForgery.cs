@@ -5,7 +5,8 @@ namespace Identity.Test.Integration;
 
 internal static class TokenForgery
 {
-  public static string Create(Guid userId, DateTime now, string issuer = "neterp-identity", string audience = "neterp")
+  public static string Create(
+    Guid userId, DateTime now, string issuer = "neterp-identity", string audience = "neterp", string? signingKey = null)
   {
     var descriptor = new SecurityTokenDescriptor
     {
@@ -16,7 +17,7 @@ internal static class TokenForgery
       NotBefore = now,
       Expires = now.AddMinutes(10),
       SigningCredentials = new SigningCredentials(
-        new SymmetricSecurityKey(Convert.FromBase64String(IdentityApiFactory.TestSigningKey)),
+        new SymmetricSecurityKey(Convert.FromBase64String(signingKey ?? IdentityApiFactory.TestSigningKey)),
         SecurityAlgorithms.HmacSha256)
     };
     return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(descriptor);

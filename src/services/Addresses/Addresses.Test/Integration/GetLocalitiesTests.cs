@@ -3,9 +3,10 @@ using Addresses.Domain.Entities;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU4")]
 public sealed class GetLocalitiesTests : ChildCatalogTestBase
 {
-  private Hierarchy _hierarchy = null!;
+  private long _municipalityId;
 
   protected override string Path => "/localities";
 
@@ -14,30 +15,27 @@ public sealed class GetLocalitiesTests : ChildCatalogTestBase
   [OneTimeSetUp]
   public async Task CreateLocalitiesAsync()
   {
-    _hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
+    var hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
+    _municipalityId = hierarchy.MunicipalityId;
     var other = new Municipality { CityId = TestData.StateId, Code = 2, Name = "Otro" };
     await TestData.SaveAsync([other], CancellationToken.None).ConfigureAwait(false);
-    var localities = Enumerable.Range(1, 10).Select(number => Create(_hierarchy.MunicipalityId, $"Localidad {number:00}"));
+    var localities = Enumerable.Range(1, TotalChildren - 2)
+      .Select(number => Create(_municipalityId, $"Localidad {number:00}"));
     await TestData.SaveAsync(
-      [.. localities, Create(_hierarchy.MunicipalityId, "Zona Centro"), Create(other.Id, "Centro")],
-      CancellationToken.None)
+        [.. localities, Create(_municipalityId, "Zona Centro"), Create(other.Id, "Centro")], CancellationToken.None)
       .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task ReturnsTheLocalitiesOfTheMunicipalityAsync()
-  {
-    var response = await GetChildrenAsync(_hierarchy.MunicipalityId, CancellationToken.None).ConfigureAwait(false);
-
-    AssertFirstPageOfTwelve(response, "Guadalajara");
-    AssertOnlyIdAndName(response);
-  }
+  [Category("CA07")]
+  public async Task ReturnsTheLocalitiesOfTheMunicipalityAsync() =>
+    await AssertPagesOfTwelveAsync(_municipalityId, "Guadalajara", "id", "name").ConfigureAwait(false);
 
   [Test]
+  [Category("CA08")]
   public async Task FiltersByNameWithinTheMunicipalityAsync()
   {
-    var response = await GetChildrenAsync(_hierarchy.MunicipalityId, CancellationToken.None, "Centro")
-      .ConfigureAwait(false);
+    var response = await GetChildrenAsync(_municipalityId, CancellationToken.None, "Centro").ConfigureAwait(false);
 
     Assert.That(response.Names, Is.EqualTo(["Zona Centro"]));
   }

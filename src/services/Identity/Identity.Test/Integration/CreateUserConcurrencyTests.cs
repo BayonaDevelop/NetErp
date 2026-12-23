@@ -3,19 +3,23 @@ using System.Net;
 namespace Identity.Test.Integration;
 
 [TestFixture]
+[Category("HU1")]
+[Category("FR-003")]
 public sealed class CreateUserConcurrencyTests : ApiTestBase
 {
-  [Test]
-  public async Task OnlyOneOfTwoSimultaneousSignUpsIsAcceptedAsync()
+  [TestCase(TestData.CompanyId)]
+  [TestCase(TestData.OtherCompanyId)]
+  public async Task OnlyOneOfTwoSimultaneousSignUpsIsAcceptedAsync(long secondCompanyId)
   {
-    var first = PostAsync("/users", TestData.NewUser(), CancellationToken.None);
-    var second = PostAsync("/users", TestData.NewUser(), CancellationToken.None);
-
-    var responses = await Task.WhenAll(first, second).ConfigureAwait(false);
+    var responses = await Task.WhenAll(
+        PostAsync("/users", TestData.NewUser(), CancellationToken.None),
+        PostAsync("/users", TestData.NewUser(companyId: secondCompanyId), CancellationToken.None))
+      .ConfigureAwait(false);
 
     Assert.That(
       responses.Select(response => response.Status),
       Is.EquivalentTo([HttpStatusCode.Created, HttpStatusCode.BadRequest]));
-    Assert.That(responses.Single(response => response.Status == HttpStatusCode.BadRequest).ErrorKeys, Is.EqualTo(["email"]));
+    var rejected = responses.Single(response => response.Status == HttpStatusCode.BadRequest);
+    Assert.That(rejected.ErrorKeys, Is.EqualTo(["email"]));
   }
 }

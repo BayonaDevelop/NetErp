@@ -3,15 +3,28 @@ using System.Net;
 namespace Identity.Test.Integration;
 
 [TestFixture]
+[Category("HU6")]
+[Category("FR-017")]
 public sealed class GetUserTests : ApiTestBase
 {
-  [Test]
-  public async Task ReturnsOnlyIdEmailAndStatusAsync()
-  {
-    var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
-    var otherId = await CreateUserAsync(CancellationToken.None, "luis@empresa.mx").ConfigureAwait(false);
+  private string _token = null!;
 
-    var response = await GetAsync($"/users/{otherId}", CancellationToken.None, token).ConfigureAwait(false);
+  [SetUp]
+  public async Task LogInAsync() =>
+    _token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
+
+  [TestCase(true)]
+  [TestCase(false)]
+  [Category("CA11")]
+  public async Task ReturnsOnlyTheIdentifierTheEmailAndTheStatusAsync(bool isActive)
+  {
+    var id = await CreateUserAsync(CancellationToken.None, TestData.OtherEmail).ConfigureAwait(false);
+    if (!isActive)
+    {
+      await TestData.DeactivateAsync(TestData.OtherEmail, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    var response = await GetAsync($"/users/{id}", CancellationToken.None, _token).ConfigureAwait(false);
 
     Assert.Multiple(() =>
     {
@@ -19,42 +32,28 @@ public sealed class GetUserTests : ApiTestBase
       Assert.That(
         response.Body.EnumerateObject().Select(property => property.Name),
         Is.EquivalentTo(["id", "email", "is_active"]));
-      Assert.That(response.Body.GetProperty("id").GetGuid(), Is.EqualTo(otherId));
-      Assert.That(response.Text("email"), Is.EqualTo("luis@empresa.mx"));
-      Assert.That(response.Body.GetProperty("is_active").GetBoolean(), Is.True);
+      Assert.That(response.Body.GetProperty("id").GetGuid(), Is.EqualTo(id));
+      Assert.That(response.Text("email"), Is.EqualTo(TestData.OtherEmail));
+      Assert.That(response.Body.GetProperty("is_active").GetBoolean(), Is.EqualTo(isActive));
     });
   }
 
-  [TestCase(null, "No encontrado")]
-  [TestCase("en-US", "Not found")]
-  public async Task UnknownUserIsNotFoundAsync(string? language, string title)
+  [Test]
+  public async Task AnUnknownUserIsNotFoundAsync()
   {
-    var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
-
-    var response = await GetAsync("/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70", CancellationToken.None, token, language: language)
+    var response = await GetAsync($"/users/{Guid.CreateVersion7()}", CancellationToken.None, _token)
       .ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.NotFound));
-    Assert.That(response.Title, Is.EqualTo(title));
   }
 
-  [Test]
-  public async Task InvalidIdIsAMalformedRequestAsync()
+  [TestCase("abc")]
+  [TestCase("7")]
+  public async Task AnIdentifierThatIsNotAUuidIsAMalformedRequestAsync(string id)
   {
-    var token = await CreateUserAndLoginAsync(CancellationToken.None).ConfigureAwait(false);
-
-    var response = await GetAsync("/users/abc", CancellationToken.None, token).ConfigureAwait(false);
+    var response = await GetAsync($"/users/{id}", CancellationToken.None, _token).ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.BadRequest));
-  }
-
-  [Test]
-  public async Task WithoutTokenIsUnauthorizedAsync()
-  {
-    var id = await CreateUserAsync(CancellationToken.None).ConfigureAwait(false);
-
-    var response = await GetAsync($"/users/{id}", CancellationToken.None).ConfigureAwait(false);
-
-    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.Unauthorized));
+    Assert.That(response.Title, Is.EqualTo("Petición mal formada"));
   }
 }

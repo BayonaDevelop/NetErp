@@ -3,17 +3,17 @@ using System.Net;
 namespace Identity.Test.Integration;
 
 [TestFixture]
-public sealed class LogoutAvailabilityTests
+[Category("HU4")]
+[Category("FR-024")]
+public sealed class LogoutAvailabilityTests : ApiTestBase
 {
   [Test]
-  public async Task ProtectedRequestWithoutDatabaseIsUnavailableAsync()
+  public async Task LogoutWithoutDatabaseIsUnavailableAsync()
   {
-    using var factory = new IdentityApiFactory(
-      IdentityApiFactory.UnreachableConnectionString, IdentityApiFactory.TestSigningKey, "10");
-    using var client = factory.CreateClient();
-    var token = TokenForgery.Create(Guid.CreateVersion7(), factory.Clock.GetUtcNow().UtcDateTime);
+    var token = TokenForgery.Create(Guid.CreateVersion7(), Clock.GetUtcNow().UtcDateTime);
 
-    var response = await ApiTestBase.SendAsync(client, HttpMethod.Get, "/roles", null, CancellationToken.None, token).ConfigureAwait(false);
+    var response = await SendWithoutDatabaseAsync(HttpMethod.Post, "/logout", CancellationToken.None, token: token)
+      .ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
   }

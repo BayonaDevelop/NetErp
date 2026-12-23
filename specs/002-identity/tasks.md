@@ -276,7 +276,7 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 
 - [X] T082 Ajustar las pruebas de `Identity.Test`: `UserConfigurationTests`, `CreateUserValidatorTests`, `CreateUserTests` (CA03 → 400), `GetCompanyUsersTests` y `Schema.sql` (`UQ_Users_Email`)
 - [X] T083 Dejar `UQ_Users_Email` solo sobre `Email` en `UserConfiguration` y quitar la empresa de `EmailExistsQuery`, su manejador, `IUserRepository.EmailExistsAsync` y `CreateUserValidator`; ajustar los mensajes (depende de T082)
-- [ ] T084 Ejecutar las pruebas de `Identity.Test/Integration` con `ConnectionStrings:IdentityTest` configurada (depende de T083)
+- [x] T084 Ejecutar las pruebas de `Identity.Test/Integration` con `ConnectionStrings:IdentityTest` configurada (depende de T083)
 
 ## Phase 13: Identificador del usuario generado por el API (cambio del 2026-12-22)
 

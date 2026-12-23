@@ -1,100 +1,73 @@
 using System.Net;
-using System.Text.Json;
 
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("SC-005")]
 public sealed class AddressRoundTripTests : CreateAddressTestBase
 {
-  private static readonly string[] ScalarProperties =
-    ["zip_code", "internal_number", "external_number", "indications"];
+  private static readonly string[] SentProperties = ["zip_code", "internal_number", "external_number", "indications"];
 
   [Test]
-  public async Task AddressOnAnExistingStreetKeepsEveryValueAsync()
+  public async Task AnAddressWithEveryValueIsReturnedAsItWasSentAsync()
   {
-    var body = AddressBody(StreetBody(), streetA: StreetBody(), streetB: StreetBody());
+    var body = AddressBody(StreetBody(), streetA: StreetBody("Libertad"), streetB: StreetBody("Pino", "Sin Registro"));
 
-    var address = await SaveAndGetAsync(body, CancellationToken.None).ConfigureAwait(false);
+    var address = await SaveAndGetAsync(body).ConfigureAwait(false);
 
-    AssertScalars(address, body);
-    AssertHierarchy(address);
-    AssertNames(address, ExistingStreet, ExistingStreet, ExistingStreet, ExistingSettlement);
+    AssertCommonValues(address, body);
     Assert.Multiple(() =>
     {
-      Assert.That(GetIdentifier(address, "settlement_id"), Is.EqualTo(Hierarchy.SettlementId));
-      Assert.That(GetIdentifier(address, "street_id"), Is.EqualTo(Hierarchy.StreetId));
-      Assert.That(GetIdentifier(address, "street_a_id"), Is.EqualTo(Hierarchy.StreetId));
-      Assert.That(GetIdentifier(address, "street_b_id"), Is.EqualTo(Hierarchy.StreetId));
+      Assert.That(address.Number("settlement_id"), Is.EqualTo(Hierarchy.SettlementId));
+      Assert.That(address.Number("street_id"), Is.EqualTo(Hierarchy.StreetId));
+      Assert.That(address.Text("settlement_name"), Is.EqualTo(ExistingSettlement));
+      Assert.That(address.Text("street_name"), Is.EqualTo(ExistingStreet));
+      Assert.That(address.Text("street_a_name"), Is.EqualTo("Libertad"));
+      Assert.That(address.Text("street_b_name"), Is.EqualTo("Pino"));
     });
   }
 
   [Test]
-  public async Task AddressOnNewStreetsWithoutOptionalValuesKeepsEveryValueAsync()
+  public async Task AnAddressWithoutOptionalValuesIsReturnedAsItWasSentAsync()
   {
-    var body = AddressBody(StreetBody("Roble", "Nueva Esperanza"), zipCode: null);
-    body["internal_number"] = null;
-    body["external_number"] = null;
-    body["indications"] = null;
+    var body = AddressBody(StreetBody("Roble", "Nueva Esperanza"));
+    foreach (var property in SentProperties)
+    {
+      body[property] = null;
+    }
 
-    var address = await SaveAndGetAsync(body, CancellationToken.None).ConfigureAwait(false);
+    var address = await SaveAndGetAsync(body).ConfigureAwait(false);
 
-    AssertScalars(address, body);
-    AssertHierarchy(address);
-    AssertNames(address, "Roble", null, null, "Nueva Esperanza");
+    AssertCommonValues(address, body);
     Assert.Multiple(() =>
     {
-      Assert.That(GetIdentifier(address, "settlement_id"), Is.Not.EqualTo(Hierarchy.SettlementId));
-      Assert.That(address.GetProperty("street_a_id").ValueKind, Is.EqualTo(JsonValueKind.Null));
-      Assert.That(address.GetProperty("street_b_id").ValueKind, Is.EqualTo(JsonValueKind.Null));
+      Assert.That(address.Text("settlement_name"), Is.EqualTo("Nueva Esperanza"));
+      Assert.That(address.Text("street_name"), Is.EqualTo("Roble"));
+      Assert.That(address.Number("street_a_id"), Is.Null);
+      Assert.That(address.Number("street_b_id"), Is.Null);
     });
   }
 
-  private async Task<JsonElement> SaveAndGetAsync(Dictionary<string, object?> body, CancellationToken cancellationToken)
+  private async Task<ApiResponse> SaveAndGetAsync(Dictionary<string, object?> body)
   {
-    var created = await PostAsync(body, cancellationToken).ConfigureAwait(false);
-    var loaded = await GetAsync($"/{GetIdentifier(created.Body, "id")}", cancellationToken).ConfigureAwait(false);
-
+    var created = await PostAsync(body, CancellationToken.None).ConfigureAwait(false);
     Assert.That(created.Status, Is.EqualTo(HttpStatusCode.Created));
+    var loaded = await GetAsync($"/{created.Number("id")}", CancellationToken.None).ConfigureAwait(false);
     Assert.That(loaded.Status, Is.EqualTo(HttpStatusCode.OK));
-    return loaded.Body;
+    return loaded;
   }
 
-  private static void AssertScalars(JsonElement address, Dictionary<string, object?> body)
+  private void AssertCommonValues(ApiResponse address, Dictionary<string, object?> body)
   {
     Assert.Multiple(() =>
     {
-      foreach (var property in ScalarProperties)
-      {
-        Assert.That(address.GetProperty(property).GetString(), Is.EqualTo(body[property]), property);
-      }
+      Assert.That(SentProperties.Select(address.Text), Is.EqualTo(SentProperties.Select(property => body[property])));
+      Assert.That(address.Number("country_id"), Is.EqualTo(TestData.CountryId));
+      Assert.That(address.Number("state_id"), Is.EqualTo(TestData.StateId));
+      Assert.That(address.Number("municipality_id"), Is.EqualTo(Hierarchy.MunicipalityId));
+      Assert.That(address.Number("locality_id"), Is.EqualTo(Hierarchy.LocalityId));
+      Assert.That(address.Number("settlement_type_id"), Is.EqualTo(Hierarchy.SettlementTypeId));
+      Assert.That(address.Text("settlement_type_name"), Is.EqualTo(TestData.SettlementTypeName));
     });
   }
-
-  private void AssertHierarchy(JsonElement address)
-  {
-    Assert.Multiple(() =>
-    {
-      Assert.That(GetIdentifier(address, "country_id"), Is.EqualTo(TestData.CountryId));
-      Assert.That(GetIdentifier(address, "state_id"), Is.EqualTo(TestData.StateId));
-      Assert.That(GetIdentifier(address, "municipality_id"), Is.EqualTo(Hierarchy.MunicipalityId));
-      Assert.That(GetIdentifier(address, "locality_id"), Is.EqualTo(Hierarchy.LocalityId));
-      Assert.That(GetIdentifier(address, "settlement_type_id"), Is.EqualTo(Hierarchy.SettlementTypeId));
-    });
-  }
-
-  private static void AssertNames(
-    JsonElement address, string street, string? streetA, string? streetB, string settlement)
-  {
-    Assert.Multiple(() =>
-    {
-      Assert.That(address.GetProperty("street_name").GetString(), Is.EqualTo(street));
-      Assert.That(address.GetProperty("street_a_name").GetString(), Is.EqualTo(streetA));
-      Assert.That(address.GetProperty("street_b_name").GetString(), Is.EqualTo(streetB));
-      Assert.That(address.GetProperty("settlement_name").GetString(), Is.EqualTo(settlement));
-      Assert.That(
-        address.GetProperty("settlement_type_name").GetString(), Is.EqualTo(TestData.SettlementTypeName));
-    });
-  }
-
-  private static long GetIdentifier(JsonElement element, string property) => element.GetProperty(property).GetInt64();
 }

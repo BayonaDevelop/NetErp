@@ -1,59 +1,65 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Yarp.ReverseProxy.Configuration;
 
 namespace Gateway.Test;
 
 [TestFixture]
-public sealed class RouteRegistrationTests
+public sealed class RouteRegistrationTests : GatewayTestBase
 {
-  private WebApplicationFactory<Program> _factory = null!;
+  private static readonly string[] AddressesRoutes =
+  [
+    "GET /api/v1/addresses/countries",
+    "GET /api/v1/addresses/states",
+    "GET /api/v1/addresses/municipalities",
+    "GET /api/v1/addresses/localities",
+    "GET /api/v1/addresses/settlement-types",
+    "GET /api/v1/addresses/settlements",
+    "GET /api/v1/addresses/streets",
+    "POST /api/v1/addresses",
+    "GET /api/v1/addresses/{id}",
+    "GET /api/v1/addresses/health",
+    "GET /openapi/addresses/v1.json"
+  ];
 
-  [OneTimeSetUp]
-  public void Start()
-  {
-    _factory = new WebApplicationFactory<Program>()
-      .WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
-  }
+  private static readonly string[] IdentityRoutes =
+  [
+    "POST /api/v1/identity/users",
+    "GET /api/v1/identity/users",
+    "GET /api/v1/identity/users/{id}",
+    "POST /api/v1/identity/login",
+    "POST /api/v1/identity/refresh-token",
+    "POST /api/v1/identity/logout",
+    "GET /api/v1/identity/roles",
+    "GET /api/v1/identity/health",
+    "GET /openapi/identity/v1.json"
+  ];
 
-  [OneTimeTearDown]
-  public async Task StopAsync()
+  [Test]
+  public void OnlyRegistersTheRoutesOfTheContracts() =>
+    Assert.That(ReadRoutes().Select(Describe), Is.EquivalentTo((string[])[.. AddressesRoutes, .. IdentityRoutes]));
+
+  [Test]
+  public void EveryRouteGoesToItsOwnApi()
   {
-    await _factory.DisposeAsync().ConfigureAwait(false);
+    Assert.Multiple(() =>
+    {
+      Assert.That(ReadRoutesOf("addresses"), Is.EquivalentTo(AddressesRoutes));
+      Assert.That(ReadRoutesOf("identity"), Is.EquivalentTo(IdentityRoutes));
+    });
   }
 
   [Test]
-  public void RegistersOneRoutePerEndpoint()
-  {
-    var routes = _factory.Services
-      .GetRequiredService<IProxyConfigProvider>()
-      .GetConfig()
-      .Routes
-      .Select(route => $"{string.Join(',', route.Match.Methods ?? [])} {route.Match.Path}");
+  public void NoRouteUsesAWildcard() =>
+    Assert.That(ReadRoutes().Select(route => route.Match.Path), Has.None.Contains("*"));
 
-    Assert.That(routes, Is.EquivalentTo(
-    [
-      "GET /api/v1/addresses/countries",
-      "GET /api/v1/addresses/states",
-      "GET /api/v1/addresses/municipalities",
-      "GET /api/v1/addresses/localities",
-      "GET /api/v1/addresses/settlement-types",
-      "GET /api/v1/addresses/settlements",
-      "GET /api/v1/addresses/streets",
-      "POST /api/v1/addresses",
-      "GET /api/v1/addresses/{id}",
-      "GET /api/v1/addresses/health",
-      "GET /openapi/addresses/v1.json",
-      "POST /api/v1/identity/users",
-      "GET /api/v1/identity/users",
-      "GET /api/v1/identity/users/{id}",
-      "POST /api/v1/identity/login",
-      "POST /api/v1/identity/refresh-token",
-      "POST /api/v1/identity/logout",
-      "GET /api/v1/identity/roles",
-      "GET /api/v1/identity/health",
-      "GET /openapi/identity/v1.json"
-    ]));
-  }
+  private IEnumerable<string> ReadRoutesOf(string cluster) =>
+    ReadRoutes()
+      .Where(route => string.Compare(route.ClusterId, cluster, StringComparison.Ordinal) == 0)
+      .Select(Describe);
+
+  private IReadOnlyList<RouteConfig> ReadRoutes() =>
+    Factory.Services.GetRequiredService<IProxyConfigProvider>().GetConfig().Routes;
+
+  private static string Describe(RouteConfig route) =>
+    $"{string.Join(',', route.Match.Methods ?? [])} {route.Match.Path}";
 }

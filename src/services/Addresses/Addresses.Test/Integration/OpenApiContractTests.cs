@@ -6,6 +6,7 @@ namespace Addresses.Test.Integration;
 /// Compara el documento generado con specs/001-addresses/contracts/addresses-api.openapi.yaml.
 /// </summary>
 [TestFixture]
+[Category("FR-023")]
 public sealed class OpenApiContractTests
 {
   private const string BasePath = "/api/v1/addresses";
@@ -23,7 +24,8 @@ public sealed class OpenApiContractTests
   }
 
   [Test]
-  public void DocumentContainsOnlyTheNineOperationsAndHealth()
+  [Category("FR-001")]
+  public void ContainsTheNineOperationsAndHealth()
   {
     var operations =
       from path in _document.GetProperty("paths").EnumerateObject()
@@ -58,8 +60,8 @@ public sealed class OpenApiContractTests
   public void OperationMatchesTheContract(
     string method, string path, string operationId, string requiredParameter, string statuses, bool isPaged)
   {
-    var operation = _document.GetProperty("paths").GetProperty($"{BasePath}{path}").GetProperty(method);
-    List<JsonElement> parameters = [.. operation.GetProperty("parameters").EnumerateArray()];
+    var operation = ReadOperation(method, path);
+    JsonElement[] parameters = [.. operation.GetProperty("parameters").EnumerateArray()];
     var responses = operation.GetProperty("responses");
 
     Assert.Multiple(() =>
@@ -68,9 +70,9 @@ public sealed class OpenApiContractTests
       Assert.That(operation.GetProperty("summary").GetString(), Is.Not.Empty.And.Not.EqualTo($"{operationId}Summary"));
       Assert.That(
         operation.GetProperty("description").GetString(), Is.Not.Empty.And.Not.EqualTo($"{operationId}Description"));
-      Assert.That(string.Join(' ', parameters.Where(IsRequired).Select(GetName)), Is.EqualTo(requiredParameter));
-      Assert.That(parameters.Select(GetName), Does.Contain("Accept-Language"));
-      Assert.That(parameters.Select(GetName).Contains(PaginationHeader), Is.EqualTo(isPaged));
+      Assert.That(string.Join(' ', parameters.Where(IsRequired).Select(ReadName)), Is.EqualTo(requiredParameter));
+      Assert.That(parameters.Select(ReadName), Does.Contain("Accept-Language"));
+      Assert.That(parameters.Select(ReadName).Contains(PaginationHeader), Is.EqualTo(isPaged));
       Assert.That(responses.GetProperty("200").TryGetProperty("headers", out _), Is.EqualTo(isPaged));
       Assert.That(
         responses.EnumerateObject().Select(response => response.Name), Is.EquivalentTo(statuses.Split(' ')));
@@ -79,27 +81,25 @@ public sealed class OpenApiContractTests
   }
 
   [Test]
-  public void RequiredIdentifiersAreDocumentedAsIntegers()
+  public void DocumentsTheRequiredIdentifiersAsIntegers()
   {
-    var parameters =
-      from path in _document.GetProperty("paths").EnumerateObject()
-      from operation in path.Value.EnumerateObject()
-      from parameter in operation.Value.GetProperty("parameters").EnumerateArray()
-      where IsRequired(parameter)
-      select parameter.GetProperty("schema").GetProperty("type").GetString();
+    var types = ReadEveryParameter()
+      .Where(IsRequired)
+      .Select(parameter => parameter.GetProperty("schema").GetProperty("type").GetString());
 
-    Assert.That(parameters, Has.Exactly(6).Items.And.All.EqualTo("integer"));
+    Assert.That(types, Has.Exactly(6).Items.And.All.EqualTo("integer"));
   }
 
   [Test]
-  public void PaginationHeaderIsDocumentedAsTextWithAJsonExample()
+  public void DocumentsThePaginationHeaderAsTextWithAJsonExample()
   {
-    var headers = _document.GetProperty("paths").EnumerateObject()
-      .SelectMany(path => path.Value.EnumerateObject())
-      .SelectMany(operation => operation.Value.GetProperty("parameters").EnumerateArray())
-      .Where(parameter => string.Compare(GetName(parameter), PaginationHeader, StringComparison.Ordinal) == 0);
+    JsonElement[] headers =
+    [
+      .. ReadEveryParameter()
+        .Where(parameter => string.Compare(ReadName(parameter), PaginationHeader, StringComparison.Ordinal) == 0)
+    ];
 
-    Assert.That(headers, Has.Exactly(6).Items);
+    Assert.That(headers, Has.Length.EqualTo(6));
     Assert.Multiple(() =>
     {
       foreach (var header in headers)
@@ -112,11 +112,10 @@ public sealed class OpenApiContractTests
   }
 
   [Test]
-  public void CreateAddressDocumentsItsBodyAndExample()
+  public void DocumentsTheBodyOfTheNewAddressWithAnExample()
   {
-    var body = _document.GetProperty("paths").GetProperty(BasePath).GetProperty("post").GetProperty("requestBody");
+    var example = ReadExample(ReadOperation("post", string.Empty).GetProperty("requestBody"));
 
-    var example = body.GetProperty("content").GetProperty("application/json").GetProperty("example");
     Assert.That(example.GetProperty("street").GetProperty("settlement_name").GetString(), Is.EqualTo("Americana"));
   }
 
@@ -125,18 +124,17 @@ public sealed class OpenApiContractTests
   [TestCase("street_b_name")]
   [TestCase("settlement_name")]
   [TestCase("settlement_type_name")]
-  public void AddressDocumentsItsNames(string property)
+  public void DocumentsTheNamesOfAnAddress(string property)
   {
     var schema = _document.GetProperty("components").GetProperty("schemas").GetProperty("AddressDTO");
-    var example = _document.GetProperty("paths").GetProperty($"{BasePath}/{{id}}").GetProperty("get")
-      .GetProperty("responses").GetProperty("200")
-      .GetProperty("content").GetProperty("application/json").GetProperty("example");
+    var example = ReadExample(ReadOperation("get", "/{id}").GetProperty("responses").GetProperty("200"));
 
     Assert.That(schema.GetProperty("properties").TryGetProperty(property, out _), Is.True, "esquema");
     Assert.That(example.TryGetProperty(property, out _), Is.True, "ejemplo");
   }
 
   [Test]
+  [Category("FR-022")]
   public void EveryPropertyNameIsInSnakeCase()
   {
     var names =
@@ -144,10 +142,26 @@ public sealed class OpenApiContractTests
       from property in schema.Value.GetProperty("properties").EnumerateObject()
       select property.Name;
 
-    Assert.That(names, Is.All.Match("^[a-z]+(_[a-z]+)*$"));
+    Assert.That(names, Is.Not.Empty.And.All.Match("^[a-z]+(_[a-z]+)*$"));
   }
 
-  private static string GetName(JsonElement parameter) => parameter.GetProperty("name").GetString()!;
+  [Test]
+  public void ItsServerIsRelativeSoThatRequestsGoThroughTheGateway() =>
+    Assert.That(_document.GetProperty("servers")[0].GetProperty("url").GetString(), Is.EqualTo("/"));
+
+  private JsonElement ReadOperation(string method, string path) =>
+    _document.GetProperty("paths").GetProperty($"{BasePath}{path}").GetProperty(method);
+
+  private IEnumerable<JsonElement> ReadEveryParameter() =>
+    from path in _document.GetProperty("paths").EnumerateObject()
+    from operation in path.Value.EnumerateObject()
+    from parameter in operation.Value.GetProperty("parameters").EnumerateArray()
+    select parameter;
+
+  private static JsonElement ReadExample(JsonElement element) =>
+    element.GetProperty("content").GetProperty("application/json").GetProperty("example");
+
+  private static string ReadName(JsonElement parameter) => parameter.GetProperty("name").GetString()!;
 
   private static bool IsRequired(JsonElement parameter) =>
     parameter.TryGetProperty("required", out var required) && required.GetBoolean();

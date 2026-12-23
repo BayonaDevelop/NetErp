@@ -9,6 +9,7 @@ using Commons.I18n;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("FR-024")]
 public sealed class LocalizationTests : ApiTestBase
 {
   private static readonly TestCaseData[] MessageClasses =
@@ -21,10 +22,9 @@ public sealed class LocalizationTests : ApiTestBase
   [TestCaseSource(nameof(MessageClasses))]
   public void EveryMessageExistsInBothLanguages(Type messages, ResourceManager resources)
   {
-    List<string> keys =
+    string[] keys =
     [
-      .. messages
-        .GetFields(BindingFlags.Public | BindingFlags.Static)
+      .. messages.GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(field => field.IsLiteral)
         .Select(field => field.Name)
     ];
@@ -38,27 +38,28 @@ public sealed class LocalizationTests : ApiTestBase
 
   [TestCase(null, "Error de validación", "La calle principal es obligatoria.")]
   [TestCase("es-MX", "Error de validación", "La calle principal es obligatoria.")]
+  [TestCase("fr-FR", "Error de validación", "La calle principal es obligatoria.")]
   [TestCase("en-US", "Validation error", "The main street is required.")]
-  public async Task ValidationErrorUsesTheRequestedLanguageAsync(string? language, string title, string message)
+  public async Task ValidationErrorsAreTranslatedAsync(string? language, string title, string message)
   {
     var response = await PostAsync("{}", CancellationToken.None, language).ConfigureAwait(false);
 
     Assert.That(response.Title, Is.EqualTo(title));
-    Assert.That(response.Body.GetProperty("errors").GetProperty("street")[0].GetString(), Is.EqualTo(message));
+    Assert.That(response.FirstError("street"), Is.EqualTo(message));
   }
 
-  [TestCase(null, "No encontrado")]
-  [TestCase("en-US", "Not found")]
-  public async Task NotFoundErrorUsesTheRequestedLanguageAsync(string? language, string title)
+  [TestCase(null, "No encontrado", "No se encontró la dirección solicitada.")]
+  [TestCase("en-US", "Not found", "The requested address was not found.")]
+  public async Task AnUnknownAddressIsTranslatedAsync(string? language, string title, string detail)
   {
     var response = await GetAsync("/999999999", CancellationToken.None, language: language).ConfigureAwait(false);
 
-    Assert.That(response.Title, Is.EqualTo(title));
+    Assert.That((response.Title, response.Detail), Is.EqualTo((title, detail)));
   }
 
   [TestCase(null, "Datos inconsistentes")]
   [TestCase("en-US", "Inconsistent data")]
-  public async Task InconsistentDataErrorUsesTheRequestedLanguageAsync(string? language, string title)
+  public async Task InconsistentDataIsTranslatedAsync(string? language, string title)
   {
     var hierarchy = await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
     var address = new Address { StreetId = hierarchy.StreetId };
@@ -67,17 +68,6 @@ public sealed class LocalizationTests : ApiTestBase
       .ConfigureAwait(false);
 
     var response = await GetAsync($"/{address.Id}", CancellationToken.None, language: language).ConfigureAwait(false);
-
-    Assert.That(response.Title, Is.EqualTo(title));
-  }
-
-  [TestCase(null, "Servicio no disponible")]
-  [TestCase("en-US", "Service unavailable")]
-  public async Task ServiceUnavailableErrorUsesTheRequestedLanguageAsync(string? language, string title)
-  {
-    var response = await SendWithoutDatabaseAsync(
-        HttpMethod.Get, "/settlement-types", CancellationToken.None, language: language)
-      .ConfigureAwait(false);
 
     Assert.That(response.Title, Is.EqualTo(title));
   }

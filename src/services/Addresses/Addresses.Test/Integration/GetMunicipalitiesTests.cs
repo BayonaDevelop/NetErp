@@ -3,6 +3,7 @@ using Addresses.Domain.Entities;
 namespace Addresses.Test.Integration;
 
 [TestFixture]
+[Category("HU3")]
 public sealed class GetMunicipalitiesTests : ChildCatalogTestBase
 {
   private const long OtherStateId = 15;
@@ -15,25 +16,23 @@ public sealed class GetMunicipalitiesTests : ChildCatalogTestBase
   public async Task CreateMunicipalitiesAsync()
   {
     await TestData.CreateHierarchyAsync(CancellationToken.None).ConfigureAwait(false);
-    await TestData.SaveAsync([TestData.CreateState(OtherStateId, TestData.CountryId, "Otro")], CancellationToken.None)
-      .ConfigureAwait(false);
-    var municipalities = Enumerable.Range(1, 10).Select(number => Create(TestData.StateId, $"Municipio {number:00}"));
+    var otherState = TestData.CreateState(OtherStateId, TestData.CountryId, "Otro");
+    await TestData.SaveAsync([otherState], CancellationToken.None).ConfigureAwait(false);
+    var municipalities = Enumerable.Range(1, TotalChildren - 2)
+      .Select(number => Create(TestData.StateId, $"Municipio {number:00}"));
     await TestData.SaveAsync(
-      [.. municipalities, Create(TestData.StateId, "Zapopan"), Create(OtherStateId, "Zapotlán")],
-      CancellationToken.None)
+        [.. municipalities, Create(TestData.StateId, "Zapopan"), Create(OtherStateId, "Zapotlán")],
+        CancellationToken.None)
       .ConfigureAwait(false);
   }
 
   [Test]
-  public async Task ReturnsTheMunicipalitiesOfTheStateAsync()
-  {
-    var response = await GetChildrenAsync(TestData.StateId, CancellationToken.None).ConfigureAwait(false);
-
-    AssertFirstPageOfTwelve(response, "Guadalajara");
-    AssertOnlyIdAndName(response);
-  }
+  [Category("CA05")]
+  public async Task ReturnsTheMunicipalitiesOfTheStateAsync() =>
+    await AssertPagesOfTwelveAsync(TestData.StateId, "Guadalajara", "id", "name").ConfigureAwait(false);
 
   [Test]
+  [Category("CA06")]
   public async Task FiltersByNameWithinTheStateAsync()
   {
     var response = await GetChildrenAsync(TestData.StateId, CancellationToken.None, "Zap").ConfigureAwait(false);
