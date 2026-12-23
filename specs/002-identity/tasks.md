@@ -266,7 +266,7 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 - [X] T076 Ejecutar `dotnet build NetErp.slnx` sin advertencias, y `dotnet test` de `Identity.Test`, `Addresses.Test` y `Gateway.Test`, con las conexiones a la base de pruebas cerradas antes; todas deben pasar
 - [X] T077 Ejecutar `graphify update .` para actualizar el grafo del proyecto
 - [X] T078 Actualizar `specs/README.md` con la fila de Identity y su estado
-- [ ] T079 Confirmar con el responsable del proyecto que aplicó en `erp` los [ajustes a la base real](data-model.md#ajustes-a-la-base-real) y cargó los roles. Si pide que se apliquen desde aquí, ejecutar el script solo con su aprobación explícita, porque modifica la base real
+- [x] T079 Confirmar con el responsable del proyecto que aplicó en `erp` los [ajustes a la base real](data-model.md#ajustes-a-la-base-real) y cargó los roles. Si pide que se apliquen desde aquí, ejecutar el script solo con su aprobación explícita, porque modifica la base real
 - [ ] T080 Recorrer [quickstart.md](quickstart.md) completo, de la sección 1 a la 7, y anotar los resultados (SC-001 a SC-008). Anotar también qué IP registra `LoginAttempts.IpAddress` en local: si es una IP de la red interna de Docker y no la del equipo, la fila "desde otro equipo" del quickstart queda marcada como no verificable en local (R9), y el comportamiento por IP se da por comprobado con T037
 - [ ] T081 Aplicar en `src/services/Identity/Identity.Test/` la mitigación del código CRR0054 de CodeRush que exige `CLAUDE.md` para los proyectos `Test`. **Pendiente de decisión**: el responsable debe definir la solución, que todavía no está documentada ni aplicada en `Addresses.Test`; una vez definida, registrarla en research.md y aplicarla también en `src/services/Addresses/Addresses.Test/`. El cambio en `Addresses.Test` cumple una regla de `CLAUDE.md`, no agrega funcionalidad; confirmar con el responsable si va en la rama `002-identity` o en una rama aparte a partir de `develop`
 
@@ -284,7 +284,7 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 
 - [X] T085 Escribir `CreateUserCommandHandlerTests` y ajustar las pruebas y `Schema.sql` al nuevo tipo
 - [X] T086 Cambiar a `Guid` `User.Id`, los `UserId`, los DTO, las queries, los repositorios y la lectura de `sub`, y generar el valor en `CreateUserCommandHandler` (depende de T085)
-- [ ] T087 Comprobar en `erp` que `UserId` es `uniqueidentifier` en `UserRoles`, `LoginAttempts` y `RefreshTokens` ([consulta](data-model.md#ajustes-a-la-base-real))
+- [x] T087 Comprobar en `erp` que `UserId` es `uniqueidentifier` en `UserRoles`, `LoginAttempts` y `RefreshTokens` ([consulta](data-model.md#ajustes-a-la-base-real))
 
 ---
 
