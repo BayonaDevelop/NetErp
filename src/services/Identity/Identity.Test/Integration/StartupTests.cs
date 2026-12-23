@@ -6,7 +6,7 @@ using OpenTelemetry.Trace;
 namespace Identity.Test.Integration;
 
 /// <summary>
-/// Sus pruebas no usan datos y se ejecutan en paralelo: cada arranque fallido tarda varios segundos en cerrarse.
+/// Sus pruebas no usan datos: se ejecutan en paralelo.
 /// </summary>
 [TestFixture]
 [Parallelizable(ParallelScope.Children)]
