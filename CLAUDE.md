@@ -136,6 +136,19 @@ Al aprobar un plan, actualiza esta sección.
   - Si el endpoint maneja paginado, MUST documentar el encabezado `X-Pagination` en `OpenApi`
     - En `OpenApi`, el encabezado de la petición MUST documentarse como texto (`type: string`) con un ejemplo JSON (`{"page":1,"page_size":10}`), y su descripción MUST indicar los campos y sus límites
     - MUST NOT documentarse el encabezado de la petición con `content: application/json`: `Scalar` enviaría `page,1,page_size,10` en lugar del JSON y el `Api` lo rechazaría
+- Consideraciones para la exportación a `Bruno`:
+  - Cada spec MUST generar el archivo `specs/[directorio de la spec]/contracts/[nombre del spec].bruno.json`, con el nombre del spec en minúsculas (por ejemplo, `specs/001-addresses/contracts/addresses.bruno.json`)
+  - MUST ser una colección en el formato JSON de `Bruno`, importable sin cambios, con el nombre `NetErp - [spec]`
+  - MUST incluir todos los endpoints del spec registrados en el `Gateway`, también `health`, agrupados en carpetas; el documento `/openapi/<spec>/v1.json` no se incluye
+  - Las peticiones MUST ir al `Gateway` mediante la variable `{{base_url}}` del entorno `Local` (`https://localhost:8443`), nunca directamente al `Api`
+  - Cada petición MUST incluir su descripción, el encabezado `Accept-Language` y, si aplica, un cuerpo de ejemplo, `X-Pagination` y el token `Bearer` con `{{access_token}}`
+  - MUST NOT contener contraseñas, tokens ni otros secretos: sus variables van vacías y con `"secret": true`
+  - Al agregar, cambiar o quitar un endpoint MUST actualizarse el archivo en la misma spec; el `tasks.md` de cada spec MUST incluir la tarea de generarlo
+  - Cada vez que se ejecute `/speckit-implement`, antes de darlo por terminado, MUST actualizarse los archivos de `Bruno` de todas las specs, no solo el de la spec en curso:
+    - Comparar cada archivo con las rutas del `Gateway` y los endpoints de su `Api`: agregar los que falten, corregir los que hayan cambiado y quitar los que ya no existan
+    - Si a una spec con `Api` le falta el archivo, crearlo; si un archivo ya está al día, no modificarlo
+    - Conservar las variables, los ejemplos y los scripts que sigan siendo válidos
+    - Indicar en el resumen final qué archivos cambiaron
 - Consideraciones para la salud de la aplicación:
   - Todo proyecto `Api` MUST exponer el endpoint `GET api/v1/[nombre del spec]/health` (por ejemplo, `api/v1/addresses/health`), accesible desde el `Gateway` como los demás
   - MUST comprobar la aplicación (`self`) y la base de datos de `ConnectionStrings:[spec]` (`database`), usando los Health Checks de ASP.NET Core

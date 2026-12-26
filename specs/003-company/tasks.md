@@ -221,6 +221,7 @@ description: "Tareas para implementar Company (Alta de empresas)"
 - [X] T074 **Requiere aprobación del responsable**, porque da de alta empresas en `erp`: recorrer `specs/003-company/quickstart.md` completo, con las cuatro combinaciones de librerías, y anotar los resultados de SC-001 a SC-008 y los identificadores creados, para que el responsable decida si los conserva o los borra (depende de T066, T068 y T073)
 - [X] T075 Actualizar el estado de Company en `specs/README.md` (depende de T074)
 - [ ] T076 Mover los contratos de `src/infrastructure/Commons/Messaging/Contracts/` que no son de uso general (T012) a `src/services/Addresses/Addresses.Application/Contracts/` y `src/services/Identity/Identity.Application/Contracts/`, con una copia propia en `src/services/Company/Company.Application/Contracts/`. Darles un nombre fijo con `MessageNameAttribute`, que Wolverine escribe con `MessageNameSerialization`, y comprobar las copias en `src/services/Company/Company.Test/Unit/ContractCopiesTests.cs`
+- [X] T077 [P] Generar `specs/003-company/contracts/company.bruno.json` con los endpoints de Company publicados en el Gateway, según las consideraciones de exportación a `Bruno` de `CLAUDE.md`
 
 ---
 

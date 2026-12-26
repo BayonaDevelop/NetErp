@@ -1,0 +1,176 @@
+{
+  "name": "NetErp - Company",
+  "version": "1",
+  "items": [
+    {
+      "type": "folder",
+      "name": "Companies",
+      "filename": "Companies",
+      "seq": 1,
+      "root": {
+        "meta": {
+          "name": "Companies",
+          "seq": 1
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Dar de alta una empresa",
+          "filename": "Dar de alta una empresa.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/company",
+            "method": "POST",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"rfc\": \"{{rfc}}\",\n  \"legal_name\": \"Comercializadora ABC\",\n  \"commercial_name\": \"ABC\",\n  \"tax_regime\": \"601\",\n  \"address\": {\n    \"zip_code\": \"44160\",\n    \"external_number\": \"123\",\n    \"street\": {\n      \"name\": \"Av. Juárez\",\n      \"settlement_name\": \"Americana\",\n      \"settlement_type_id\": {{settlement_type_id}},\n      \"locality_id\": {{locality_id}}\n    }\n  },\n  \"user\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n  }\n}",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {
+              "res": "if (res.getStatus() === 201) {\n  bru.setVar(\"company_id\", res.getBody().id);\n  bru.setVar(\"address_id\", res.getBody().address_id);\n  bru.setVar(\"user_id\", res.getBody().user_id);\n}"
+            },
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Registra la dirección, la empresa y su usuario administrador, y guarda sus identificadores en company_id, address_id y user_id. Si algo falla, se revierte todo. Público; no requiere token. El RFC y el correo no deben existir. Las personas físicas pueden incluir curp. La contraseña lleva de 8 a 128 caracteres, con al menos una mayúscula, una minúscula y un dígito. Responde 201, 400, 500 o 503.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "Health",
+      "filename": "Health",
+      "seq": 2,
+      "root": {
+        "meta": {
+          "name": "Health",
+          "seq": 2
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Consultar la salud del servicio",
+          "filename": "Consultar la salud del servicio.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/company/health",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Comprueba la aplicación y su base de datos. Responde 200 si todo está bien y 503 si falla alguna comprobación.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "name": "Local",
+      "variables": [
+        {
+          "name": "base_url",
+          "value": "https://localhost:8443",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "language",
+          "value": "es-MX",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "rfc",
+          "value": "ABC010203AB1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "settlement_type_id",
+          "value": "1",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "locality_id",
+          "value": "35",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "email",
+          "value": "ana@empresa.mx",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "name": "password",
+          "value": "",
+          "type": "text",
+          "enabled": true,
+          "secret": true
+        }
+      ]
+    }
+  ],
+  "brunoConfig": {
+    "version": "1",
+    "name": "NetErp - Company",
+    "type": "collection",
+    "ignore": [
+      "node_modules",
+      ".git"
+    ]
+  }
+}

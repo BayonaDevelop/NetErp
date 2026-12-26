@@ -498,6 +498,57 @@
           }
         }
       ]
+    },
+    {
+      "type": "folder",
+      "name": "Health",
+      "filename": "Health",
+      "seq": 3,
+      "root": {
+        "meta": {
+          "name": "Health",
+          "seq": 3
+        }
+      },
+      "items": [
+        {
+          "type": "http",
+          "name": "Consultar la salud del servicio",
+          "filename": "Consultar la salud del servicio.bru",
+          "seq": 1,
+          "settings": {
+            "encodeUrl": true
+          },
+          "tags": [],
+          "request": {
+            "url": "{{base_url}}/api/v1/addresses/health",
+            "method": "GET",
+            "headers": [
+              {
+                "name": "Accept-Language",
+                "value": "{{language}}",
+                "description": "Idioma de los mensajes: es-MX o en-US.",
+                "enabled": true
+              }
+            ],
+            "params": [],
+            "body": {
+              "mode": "none",
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "file": []
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [],
+            "tests": "",
+            "docs": "Comprueba la aplicación y su base de datos. Responde 200 si todo está bien y 503 si falla alguna comprobación.",
+            "auth": {
+              "mode": "none"
+            }
+          }
+        }
+      ]
     }
   ],
   "environments": [
