@@ -13,6 +13,9 @@ public sealed class StubUserRepository : IUserRepository
     await Task.CompletedTask.ConfigureAwait(false);
   }
 
+  public Task<bool> DeleteAsync(Guid id, long companyId, CancellationToken cancellationToken) =>
+    throw new NotSupportedException();
+
   public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
     throw new NotSupportedException();
 

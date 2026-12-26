@@ -16,5 +16,10 @@ public interface IAddressRepository
 
   Task AddAsync(Address address, CancellationToken cancellationToken);
 
+  /// <summary>
+  /// Borra la dirección y conserva sus calles y colonias. Devuelve falso si no existe.
+  /// </summary>
+  Task<bool> DeleteAsync(long id, CancellationToken cancellationToken);
+
   Task<AddressHierarchy?> GetHierarchyAsync(long addressId, CancellationToken cancellationToken);
 }

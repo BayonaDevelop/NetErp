@@ -31,6 +31,12 @@ public sealed class UserRepository(IdentityDbContext context, TimeProvider clock
     }
   }
 
+  public async Task<bool> DeleteAsync(Guid id, long companyId, CancellationToken cancellationToken) =>
+    await context.Users
+      .Where(user => user.Id == id && user.CompanyId == companyId)
+      .ExecuteDeleteAsync(cancellationToken)
+      .ConfigureAwait(false) > 0;
+
   public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
     await context.Users
       .AnyAsync(user => user.Email.CompareTo(email.Trim()) == 0, cancellationToken)

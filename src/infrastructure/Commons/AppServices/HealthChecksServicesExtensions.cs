@@ -15,6 +15,8 @@ public static class HealthChecksServicesExtensions
   private const string SelfCheck = "self";
   private const string DatabaseCheck = "database";
 
+  private static readonly string[] ReportedChecks = [SelfCheck, DatabaseCheck];
+
   private static readonly HealthReportDTO HealthyExample = new(
     nameof(HealthStatus.Healthy),
     [new HealthCheckDTO(SelfCheck, nameof(HealthStatus.Healthy)),
@@ -51,7 +53,9 @@ public static class HealthChecksServicesExtensions
   private static async Task<JsonHttpResult<HealthReportDTO>> HandleAsync(
     HealthCheckService healthChecks, CancellationToken cancellationToken)
   {
-    var report = await healthChecks.CheckHealthAsync(cancellationToken).ConfigureAwait(false);
+    var report = await healthChecks
+      .CheckHealthAsync(check => ReportedChecks.Contains(check.Name, StringComparer.Ordinal), cancellationToken)
+      .ConfigureAwait(false);
     var body = new HealthReportDTO(
       report.Status.ToString(),
       [.. report.Entries.Select(entry => new HealthCheckDTO(entry.Key, entry.Value.Status.ToString()))]);

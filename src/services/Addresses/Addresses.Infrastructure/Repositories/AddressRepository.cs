@@ -57,15 +57,30 @@ public sealed class AddressRepository(AddressesDbContext context) : IAddressRepo
         .Distinct()
     ];
 
+    if (context.Database.CurrentTransaction is not null)
+    {
+      await InsertAllAsync().ConfigureAwait(false);
+      return;
+    }
+
     var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
     await using (transaction.ConfigureAwait(false))
+    {
+      await InsertAllAsync().ConfigureAwait(false);
+      await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    async Task InsertAllAsync()
     {
       await InsertAsync(newSettlements, cancellationToken).ConfigureAwait(false);
       await InsertAsync(newStreets, cancellationToken).ConfigureAwait(false);
       await InsertAsync([address], cancellationToken).ConfigureAwait(false);
-      await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
   }
+
+  public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken) =>
+    await context.Addresses.Where(address => address.Id == id).ExecuteDeleteAsync(cancellationToken)
+      .ConfigureAwait(false) > 0;
 
   public async Task<AddressHierarchy?> GetHierarchyAsync(long addressId, CancellationToken cancellationToken) =>
     await context.Addresses

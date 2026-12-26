@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="RfcRequired" xml:space="preserve">
+    <value>The RFC is required.</value>
+  </data>
+  <data name="RfcInvalid" xml:space="preserve">
+    <value>The RFC format is not valid.</value>
+  </data>
+  <data name="CompanyAlreadyExists" xml:space="preserve">
+    <value>A company with that RFC already exists.</value>
+  </data>
+  <data name="CurpInvalid" xml:space="preserve">
+    <value>The CURP format is not valid.</value>
+  </data>
+  <data name="CurpOnlyForIndividuals" xml:space="preserve">
+    <value>The CURP only applies to individuals.</value>
+  </data>
+  <data name="LegalNameRequired" xml:space="preserve">
+    <value>The legal name is required.</value>
+  </data>
+  <data name="TaxRegimeRequired" xml:space="preserve">
+    <value>The tax regime is required.</value>
+  </data>
+  <data name="TaxRegimeInvalid" xml:space="preserve">
+    <value>The tax regime must have 3 digits.</value>
+  </data>
+  <data name="TaxRegimeNotFound" xml:space="preserve">
+    <value>The tax regime does not exist in the SAT catalog.</value>
+  </data>
+  <data name="TaxRegimeNotAllowed" xml:space="preserve">
+    <value>The tax regime does not apply to the type of taxpayer of the RFC.</value>
+  </data>
+  <data name="AddressRequired" xml:space="preserve">
+    <value>The address is required.</value>
+  </data>
+  <data name="UserRequired" xml:space="preserve">
+    <value>The user data is required.</value>
+  </data>
+  <data name="RegisterCompanySummary" xml:space="preserve">
+    <value>Register a company</value>
+  </data>
+  <data name="RegisterCompanyDescription" xml:space="preserve">
+    <value>Public; no token required. Registers the address, the company and its administrator user. If anything fails, everything is reverted.</value>
+  </data>
+</root>

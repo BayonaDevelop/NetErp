@@ -1,0 +1,195 @@
+openapi: 3.1.0
+info:
+  title: Company API
+  version: v1
+  description: >-
+    Alta de empresas. Contrato de diseño; el documento definitivo lo genera el
+    servicio y lo publica el Gateway en /openapi/company/v1.json.
+servers:
+  - url: /
+tags:
+  - name: Companies
+  - name: Health
+paths:
+  /api/v1/company:
+    post:
+      tags: [Companies]
+      operationId: RegisterCompany
+      summary: HU1 a HU5. Dar de alta una empresa
+      description: >-
+        Público; no requiere token. Registra la dirección, la empresa y su
+        usuario administrador. Si algo falla, se revierte todo.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCompany'
+      responses:
+        '201':
+          description: Empresa, dirección y usuario registrados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyRegistered'
+        '400':
+          description: Datos inválidos (con detalle por campo) o petición mal formada (sin "errors")
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+        '500':
+          description: Error del servidor, por ejemplo si no existe el rol ADMIN
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: La base de datos, Addresses, Identity o el bus no responden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/company/health:
+    get:
+      tags: [Health]
+      operationId: GetHealth
+      summary: Salud del servicio
+      responses:
+        '200':
+          description: Todo está bien
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+        '503':
+          description: Falla alguna comprobación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+components:
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      schema:
+        type: string
+        default: es-MX
+        enum: [es-MX, en-US]
+  schemas:
+    RegisterCompany:
+      type: object
+      required: [rfc, legal_name, tax_regime, address, user]
+      properties:
+        rfc:
+          type: string
+          minLength: 12
+          maxLength: 13
+        curp:
+          type: [string, 'null']
+          description: Solo personas físicas
+          maxLength: 18
+        legal_name:
+          type: string
+        commercial_name:
+          type: [string, 'null']
+        tax_regime:
+          type: string
+          description: Clave del catálogo c_RegimenFiscal del SAT
+          minLength: 3
+          maxLength: 3
+        address:
+          $ref: '#/components/schemas/CompanyAddress'
+        user:
+          $ref: '#/components/schemas/CompanyUser'
+      example:
+        rfc: ABC010203AB1
+        legal_name: Comercializadora ABC
+        commercial_name: ABC
+        tax_regime: '601'
+        address:
+          zip_code: '44160'
+          external_number: '123'
+          street:
+            name: Av. Juárez
+            settlement_name: Americana
+            settlement_type_id: 1
+            locality_id: 35
+        user:
+          email: ana@empresa.mx
+          password: Secreta123
+    CompanyAddress:
+      type: object
+      description: Los mismos datos y reglas que POST /api/v1/addresses
+      required: [street]
+      properties:
+        zip_code: { type: [string, 'null'], maxLength: 15 }
+        internal_number: { type: [string, 'null'], maxLength: 10 }
+        external_number: { type: [string, 'null'], maxLength: 10 }
+        indications: { type: [string, 'null'] }
+        street:
+          $ref: '#/components/schemas/CompanyAddressStreet'
+        street_a:
+          $ref: '#/components/schemas/CompanyAddressStreet'
+        street_b:
+          $ref: '#/components/schemas/CompanyAddressStreet'
+    CompanyAddressStreet:
+      type: object
+      required: [name, settlement_name, settlement_type_id, locality_id]
+      properties:
+        name: { type: string }
+        settlement_name: { type: string }
+        settlement_type_id: { type: integer, format: int32 }
+        locality_id: { type: integer, format: int64 }
+    CompanyUser:
+      type: object
+      description: Siempre se crea activo y con el rol ADMIN; cualquier otro dato se ignora
+      required: [email, password]
+      properties:
+        email: { type: string, maxLength: 256 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    CompanyRegistered:
+      type: object
+      required: [id, address_id, user_id]
+      properties:
+        id: { type: integer, format: int64 }
+        address_id: { type: integer, format: int64 }
+        user_id: { type: string, format: uuid }
+      example:
+        id: 12
+        address_id: 7
+        user_id: 0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items: { type: string }
+      example:
+        title: Datos inválidos
+        status: 400
+        errors:
+          rfc: [La empresa ya existe.]
+          user.email: [El correo ya existe.]
+    HealthReport:
+      type: object
+      example:
+        status: Healthy
+        checks:
+          - { name: self, status: Healthy }
+          - { name: database, status: Healthy }

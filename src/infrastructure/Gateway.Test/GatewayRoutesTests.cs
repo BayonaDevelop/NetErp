@@ -21,6 +21,7 @@ public sealed class GatewayRoutesTests : GatewayTestBase
   [TestCase($"/api/v1/identity/users/{UserId}")]
   [TestCase("/api/v1/identity/roles")]
   [TestCase("/api/v1/identity/health")]
+  [TestCase("/api/v1/company/health")]
   public async Task ForwardsAQueryWithItsHeadersAsync(string path)
   {
     using var request = new HttpRequestMessage(HttpMethod.Get, path);
@@ -50,6 +51,7 @@ public sealed class GatewayRoutesTests : GatewayTestBase
   [TestCase("/api/v1/identity/login")]
   [TestCase("/api/v1/identity/refresh-token")]
   [TestCase("/api/v1/identity/logout")]
+  [TestCase("/api/v1/company")]
   public async Task ForwardsACommandWithItsBodyAsync(string path)
   {
     const string json = """{"name":"Peña"}""";
@@ -73,6 +75,7 @@ public sealed class GatewayRoutesTests : GatewayTestBase
 
   [TestCase("/openapi/addresses/v1.json")]
   [TestCase("/openapi/identity/v1.json")]
+  [TestCase("/openapi/company/v1.json")]
   public async Task PublishesTheOpenApiDocumentOfEachApiAsync(string path)
   {
     using var response = await Client.GetAsync(path, CancellationToken.None).ConfigureAwait(false);
@@ -85,6 +88,7 @@ public sealed class GatewayRoutesTests : GatewayTestBase
   [TestCase("/api/v2/addresses/countries")]
   [TestCase("/api/v1/addresses/countries/7")]
   [TestCase("/api/v1/identity/unknown")]
+  [TestCase("/api/v1/company/7")]
   public async Task AnUnregisteredRouteIsNotFoundAsync(string path)
   {
     using var response = await Client.GetAsync(path, CancellationToken.None).ConfigureAwait(false);
@@ -94,6 +98,8 @@ public sealed class GatewayRoutesTests : GatewayTestBase
 
   [TestCase("DELETE", "/api/v1/addresses/7")]
   [TestCase("GET", "/api/v1/identity/login")]
+  [TestCase("DELETE", "/api/v1/identity/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70")]
+  [TestCase("GET", "/api/v1/company")]
   public async Task AnUnregisteredMethodIsNotAllowedAsync(string method, string path)
   {
     using var request = new HttpRequestMessage(HttpMethod.Parse(method), path);

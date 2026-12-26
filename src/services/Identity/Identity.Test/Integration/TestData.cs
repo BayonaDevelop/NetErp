@@ -15,13 +15,13 @@ public static class TestData
 
   public static async Task LoadRolesAsync(CancellationToken cancellationToken) =>
     await SqlServerFixture.ExecuteAsync(
-        $"INSERT INTO [sec].[Roles] ([Name]) VALUES (N'{AdministratorRoleName}'), (N'{SellerRoleName}');",
+        $"INSERT INTO [sec].[Roles] ([Name], [NormalizedName]) VALUES (N'{AdministratorRoleName}', N'ADMIN'), (N'{SellerRoleName}', NULL);",
         cancellationToken)
       .ConfigureAwait(false);
 
   public static async Task ResetAsync(CancellationToken cancellationToken) =>
     await SqlServerFixture.ExecuteAsync(
-        "DELETE FROM [sec].[RefreshTokens]; DELETE FROM [sec].[LoginAttempts]; DELETE FROM [sec].[UserRoles]; DELETE FROM [sec].[Users];",
+        "DELETE FROM [messaging].[SagaOperations]; DELETE FROM [sec].[RefreshTokens]; DELETE FROM [sec].[LoginAttempts]; DELETE FROM [sec].[UserRoles]; DELETE FROM [sec].[Users];",
         cancellationToken)
       .ConfigureAwait(false);
 

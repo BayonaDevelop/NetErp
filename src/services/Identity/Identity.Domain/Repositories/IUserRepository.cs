@@ -6,6 +6,11 @@ public interface IUserRepository
 {
   Task AddAsync(User user, CancellationToken cancellationToken);
 
+  /// <summary>
+  /// Borra el usuario solo si pertenece a la empresa. Devuelve falso si no existe.
+  /// </summary>
+  Task<bool> DeleteAsync(Guid id, long companyId, CancellationToken cancellationToken);
+
   Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 
   Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken);

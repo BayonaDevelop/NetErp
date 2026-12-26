@@ -11,6 +11,8 @@ namespace Commons.Observability;
 
 public static class ObservabilityExtensions
 {
+  private static readonly string[] MessagingSources = ["Wolverine", "MassTransit"];
+
   public static IHostApplicationBuilder AddObservability(this IHostApplicationBuilder builder, string serviceName)
   {
     var settings = builder.Configuration.GetSection(ObservabilitySettings.SectionName).Get<ObservabilitySettings>()
@@ -22,7 +24,8 @@ public static class ObservabilityExtensions
       .WithTracing(tracing => tracing
         .AddAspNetCoreInstrumentation()
         .AddHttpClientInstrumentation()
-        .AddSqlClientInstrumentation())
+        .AddSqlClientInstrumentation()
+        .AddSource(MessagingSources))
       .WithMetrics(metrics => metrics
         .AddAspNetCoreInstrumentation()
         .AddHttpClientInstrumentation()

@@ -4,13 +4,13 @@ using Microsoft.Data.SqlClient;
 namespace Addresses.Test.Integration;
 
 /// <summary>
-/// Reserva la base para una sola ejecución de estas pruebas: si hay otra en curso, espera a que termine,
-/// porque cada una borra y vuelve a crear las tablas. SQL Server lo libera al cerrarse la conexión.
+/// Reserva la base para un solo proyecto de pruebas a la vez: si hay otro en curso, espera a que termine,
+/// porque todos borran y vuelven a crear las tablas del esquema messaging. SQL Server lo libera al cerrarse la conexión.
 /// </summary>
 internal sealed class TestDatabaseLock : IAsyncDisposable
 {
-  private const string Resource = "NetErp.Addresses.Test";
-  private const int TimeoutInSeconds = 120;
+  private const string Resource = "NetErp.Test";
+  private const int TimeoutInSeconds = 600;
 
   private readonly SqlConnection _connection;
 

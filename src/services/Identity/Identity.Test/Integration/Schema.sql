@@ -50,3 +50,13 @@ CREATE TABLE [sec].[RefreshTokens] (
   CONSTRAINT [UQ_RefreshTokens_TokenHash] UNIQUE NONCLUSTERED ([TokenHash]),
   CONSTRAINT [FK_RefreshTokens_Users] FOREIGN KEY ([UserId]) REFERENCES [sec].[Users] ([Id]) ON DELETE CASCADE
 );
+
+CREATE TABLE [messaging].[SagaOperations] (
+  [SagaId] uniqueidentifier NOT NULL,
+  [Operation] varchar(100) NOT NULL,
+  [ResourceId] varchar(64) NULL,
+  [IsNew] bit NOT NULL,
+  [CreatedAt] datetime2(7) NOT NULL,
+  [ReleasedAt] datetime2(7) NULL,
+  CONSTRAINT [PK_SagaOperations] PRIMARY KEY CLUSTERED ([SagaId], [Operation])
+);

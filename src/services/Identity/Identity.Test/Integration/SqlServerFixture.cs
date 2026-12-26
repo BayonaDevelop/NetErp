@@ -31,7 +31,8 @@ public sealed class SqlServerFixture
     ConnectionString = connectionString;
     await DropTablesAsync(CancellationToken.None).ConfigureAwait(false);
     await ExecuteAsync(
-        $"IF SCHEMA_ID('{Schema}') IS NULL EXEC('CREATE SCHEMA [{Schema}]')", CancellationToken.None)
+        $"IF SCHEMA_ID('{Schema}') IS NULL EXEC('CREATE SCHEMA [{Schema}]'); IF SCHEMA_ID('messaging') IS NULL EXEC('CREATE SCHEMA [messaging]');",
+        CancellationToken.None)
       .ConfigureAwait(false);
     await ExecuteAsync(await ReadSchemaAsync(CancellationToken.None).ConfigureAwait(false), CancellationToken.None)
       .ConfigureAwait(false);
@@ -120,7 +121,8 @@ public sealed class SqlServerFixture
   private static async Task DropTablesAsync(CancellationToken cancellationToken)
   {
     var statements = TablesInDeletionOrder.Select(table => $"DROP TABLE IF EXISTS [{Schema}].[{table}];");
-    await ExecuteAsync(string.Concat(statements), cancellationToken).ConfigureAwait(false);
+    await ExecuteAsync(
+        $"{string.Concat(statements)} DROP TABLE IF EXISTS [messaging].[SagaOperations];", cancellationToken).ConfigureAwait(false);
   }
 
   private static async Task<string> ReadSchemaAsync(CancellationToken cancellationToken)

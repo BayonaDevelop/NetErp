@@ -57,6 +57,9 @@ internal sealed class InMemoryAddressRepository : IAddressRepository
     address.Id = await Task.Run(() => NewAddressId, cancellationToken).ConfigureAwait(false);
   }
 
+  public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken) =>
+    await Task.Run(bool () => throw new NotSupportedException(), cancellationToken).ConfigureAwait(false);
+
   public async Task<AddressHierarchy?> GetHierarchyAsync(long addressId, CancellationToken cancellationToken) =>
     await Task.Run(AddressHierarchy? () => throw new NotSupportedException(), cancellationToken).ConfigureAwait(false);
 

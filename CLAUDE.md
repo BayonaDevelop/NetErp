@@ -21,6 +21,8 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
   - Kerstel
   - JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`): emisión y validación de tokens de acceso
   - `Microsoft.Extensions.Identity.Core`: solo `PasswordHasher<T>` para el hash de contraseñas
+  - Azure Service Bus: administrador de mensajes; en local, su emulador en Docker Compose
+  - WolverineFx y MassTransit 8.x (la 9 es comercial): envío y recepción de mensajes, intercambiables
   - Health Checks con EF Core (`Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`)
 
 - **Decisiones técnicas vigentes**:
@@ -40,6 +42,16 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
     - El servicio `Identity` emite los tokens de acceso como JWT firmados con HS256; la clave va en el secret `TokenSigningKey`
     - La vigencia del token de acceso se lee en minutos del parámetro `TokenTimeOut` (10 por defecto, de 1 a 1440)
     - Contraseñas con `PasswordHasher<T>`; tokens de renovación guardados solo como SHA-256
+  - Mensajería (spec `003-company`):
+    - Los servicios se comunican entre sí con mensajes de Azure Service Bus; las operaciones que abarcan varios usan una saga orquestada, con reversión completa si algo falla
+    - Los contratos de mensajes propios de un spec MUST ir en su proyecto `Application`, en el directorio `Contracts` (espacio de nombres `[spec].Application.Contracts`, por ejemplo `Addresses.Application.Contracts`)
+      - `Commons.Messaging.Contracts` solo contiene los contratos de uso general: los que no dependen del negocio de ningún spec (por ejemplo `ISagaMessage`, `ILocalizedMessage`, `MessageOutcome` y `MessageErrorDTO`)
+      - Que otro servicio envíe o reciba un mensaje no lo convierte en uso general: ese servicio MUST tener su propia copia en su `Contracts`, sin hacer referencia al proyecto `Application` del otro
+      - Todo mensaje MUST llevar `[MessageName("[spec]:[mensaje]")]` con el spec dueño (por ejemplo `Addresses:RegisterAddress`), igual en todas las copias; sin él, los servicios no se reconocen los mensajes
+      - El proyecto `Test` del spec que copia contratos MUST comprobar que cada copia coincide con su original; solo para eso y para simular a los participantes puede hacer referencia al `Application` del otro spec
+    - Los mensajes usan el sobre de MassTransit y una cola por mensaje, para que Wolverine y MassTransit se entiendan
+    - El secret `Messaging:Provider` (`Wolverine` o `MassTransit`) elige la librería de cada servicio; la conexión va en `AzureServiceBus:ConnectionString`
+    - Las tablas de mensajería y de sagas son genéricas y van en el esquema `messaging` (`specs/003-company/sql/messaging.sql`)
 
 No asumas lenguaje, framework, ni base de datos adicionales: se deciden en el `plan.md` de cada feature.
 Al aprobar un plan, actualiza esta sección.
@@ -95,7 +107,10 @@ Al aprobar un plan, actualiza esta sección.
 - Al unir cadenas de texto no utilizar concatenación, en su lugaar usar interpolación
 - Hacer que todos los proyectos ignoren los códigos CRR0030 y CRR0035 de CodeRush
 - Hacer que todos los proyectos `Test` y `Commons` ignoren el código CRR0038 de CodeRush
-- En todos los proyectos de `Test` implementar una solucion para mitigar el codigo CRR0054 de CodeRush
+- En todos los proyectos de `Test` mitigar el código CRR0054 de CodeRush (método asíncrono llamado sin esperar su tarea) con `await` obligatorio:
+  - Toda prueba o método auxiliar que llame a un método asíncrono MUST ser `async Task` (o `async Task<T>`) y esperar la llamada con `await`; varias tareas simultáneas se esperan con `await Task.WhenAll(...)`
+  - MUST NOT descartarse la tarea (`_ = MetodoAsync()`), usarse `async void`, `.Result`, `.Wait()` ni `GetAwaiter().GetResult()`
+  - MUST NOT desactivarse la regla en `.editorconfig`
 - Consideraciones para las entidades de bases de datos:
   - Las clases MUST ser de tipo `partial`
   - Los nombres de las entidades MUST basarse en el nombre de las tablas, en inglés y en singular (por ejemplo, la tabla `Addresses` corresponde a la entidad `Address`)
@@ -174,6 +189,11 @@ Al aprobar un plan, actualiza esta sección.
     - `RegistrationOfI18n`: registra el soporte multilenguaje en el proyecto Api llamando a `I18n.AddMultiLanguageSupport`.
     - `RegistrationOfHealthChecks`: registra las comprobaciones de salud de la aplicación y de la base de datos, y el endpoint `health` de cada `Api`.
     - `RegistrationOfOpenApi`: registra OpenAPI de forma compartida. Solo genera el documento JSON de cada servicio, sin interfaz;</br> el Gateway lo publica en `/openapi/<spec>/v1.json` y lo muestra con Swagger UI y Scalar.
+  - **Messaging:** directorio con la mensajería que usan todas las specs; cada `Api` la registra con `RegistrationOfMessaging`:
+    - `Contracts`: solo los contratos de uso general; los propios de cada spec van en `[spec].Application/Contracts`.
+    - `Sagas`: `SagaInstance` (estado de quien orquesta) y `SagaOperation` (lo que hizo cada participante).
+    - `MessageResult<TValue>`: convierte el resultado de una operación, o su excepción, en la respuesta a un mensaje.
+    - `IMessageHandler<TMessage>`, `IMessageSender` (envío inmediato) e `IMessageOutbox` (envío junto con el `DbContext`); ninguna spec usa Wolverine ni MassTransit directamente.
   - **Observability:** directorio con la telemetría de OpenTelemetry que usan todas las specs; cada `Api` y el `Gateway` la registran con `ObservabilityExtensions`:
     - `ObservabilitySettings`: clase sellada con la configuración; la constante `SectionName = "Observability"`, la propiedad `OtlpEndpoint` (por defecto `"http://localhost:4317"`) y la propiedad `ServiceVersion` (por defecto `"1.0.0"`).
     - `ObservabilityExtensions`: clase estática que registra OpenTelemetry usando `ObservabilitySettings`.

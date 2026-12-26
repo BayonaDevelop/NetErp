@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Gateway.Test;
 
 /// <summary>
-/// Levanta el Gateway con un servicio de prueba en lugar de los Api de Addresses e Identity.
+/// Levanta el Gateway con un servicio de prueba en lugar de los Api de Addresses, Identity y Company.
 /// </summary>
 public abstract class GatewayTestBase
 {
@@ -29,6 +29,7 @@ public abstract class GatewayTestBase
       builder.UseSetting("OTEL_EXPORTER_OTLP_TIMEOUT", TelemetryTimeoutInMilliseconds);
       builder.UseSetting("ReverseProxy:Clusters:addresses:Destinations:api:Address", _api.Address);
       builder.UseSetting("ReverseProxy:Clusters:identity:Destinations:api:Address", _api.Address);
+      builder.UseSetting("ReverseProxy:Clusters:company:Destinations:api:Address", _api.Address);
     });
     Client = Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
   }

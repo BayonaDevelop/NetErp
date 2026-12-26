@@ -7,17 +7,37 @@ services:
     volumes:
       - ./config/otel-collector:/etc/otel-collector:ro
 
+  # Usa el SQL Server del equipo con la cuenta sa. Al levantarlo se acepta su licencia.
+  azure-service-bus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: ${AZURE_SERVICE_BUS_SQL_SERVER:?Ejecuta New-EnvFile.ps1}
+      MSSQL_SA_PASSWORD: ${AZURE_SERVICE_BUS_SQL_PASSWORD:?Ejecuta New-EnvFile.ps1}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:5300:5300"
+    volumes:
+      - ./config/azure-service-bus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
   addresses-api:
     build:
       context: .
       dockerfile: src/services/Addresses/Addresses.Api/Dockerfile
     environment:
       ConnectionStrings__Addresses: ${ADDRESSES_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      Messaging__Provider: ${ADDRESSES_MESSAGING_PROVIDER:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__ConnectionString: ${AZURE_SERVICE_BUS_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__AdministrationConnectionString: ${AZURE_SERVICE_BUS_ADMINISTRATION_CONNECTION_STRING-}
       Observability__OtlpEndpoint: http://otel-collector:4317
     extra_hosts:
       - host.docker.internal:host-gateway
     depends_on:
       - otel-collector
+      - azure-service-bus
+    restart: on-failure
 
   identity-api:
     build:
@@ -27,11 +47,33 @@ services:
       ConnectionStrings__Identity: ${IDENTITY_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
       TokenSigningKey: ${IDENTITY_TOKEN_SIGNING_KEY:?Ejecuta New-EnvFile.ps1}
       TokenTimeOut: ${TOKEN_TIME_OUT:-10}
+      Messaging__Provider: ${IDENTITY_MESSAGING_PROVIDER:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__ConnectionString: ${AZURE_SERVICE_BUS_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__AdministrationConnectionString: ${AZURE_SERVICE_BUS_ADMINISTRATION_CONNECTION_STRING-}
       Observability__OtlpEndpoint: http://otel-collector:4317
     extra_hosts:
       - host.docker.internal:host-gateway
     depends_on:
       - otel-collector
+      - azure-service-bus
+    restart: on-failure
+
+  company-api:
+    build:
+      context: .
+      dockerfile: src/services/Company/Company.Api/Dockerfile
+    environment:
+      ConnectionStrings__Company: ${COMPANY_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      Messaging__Provider: ${COMPANY_MESSAGING_PROVIDER:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__ConnectionString: ${AZURE_SERVICE_BUS_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__AdministrationConnectionString: ${AZURE_SERVICE_BUS_ADMINISTRATION_CONNECTION_STRING-}
+      Observability__OtlpEndpoint: http://otel-collector:4317
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      - otel-collector
+      - azure-service-bus
+    restart: on-failure
 
   gateway:
     build:
@@ -48,4 +90,5 @@ services:
     depends_on:
       - addresses-api
       - identity-api
+      - company-api
       - otel-collector
