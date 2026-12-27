@@ -34,6 +34,16 @@ public sealed class RouteRegistrationTests : GatewayTestBase
     "GET /openapi/identity/v1.json"
   ];
 
+  private static readonly string[] CompanyRoutes =
+  [
+    "POST /api/v1/company",
+    "GET /api/v1/company/health",
+    "GET /openapi/company/v1.json"
+  ];
+
+  /// <summary>
+  /// Al ser la lista completa, también comprueba que las operaciones internas no se publican (SC-008 de la spec 003).
+  /// </summary>
   [Test]
   public void OnlyRegistersTheRoutesOfTheContractsInTheirOwnApi()
   {
@@ -43,7 +53,8 @@ public sealed class RouteRegistrationTests : GatewayTestBase
     Assert.That(routes, Is.EquivalentTo((string[])
     [
       .. AddressesRoutes.Select(route => $"addresses {route}"),
-      .. IdentityRoutes.Select(route => $"identity {route}")
+      .. IdentityRoutes.Select(route => $"identity {route}"),
+      .. CompanyRoutes.Select(route => $"company {route}")
     ]));
   }
 

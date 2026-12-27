@@ -61,7 +61,7 @@
     <value>El token de renovación es obligatorio.</value>
   </data>
   <data name="InvalidCredentials" xml:space="preserve">
-    <value>El correo, la contraseña o la empresa no son válidos.</value>
+    <value>El correo o la contraseña no son válidos.</value>
   </data>
   <data name="AccountLocked" xml:space="preserve">
     <value>La cuenta está bloqueada temporalmente por intentos fallidos. Intenta de nuevo en unos minutos.</value>

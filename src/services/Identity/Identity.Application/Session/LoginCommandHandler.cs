@@ -25,8 +25,7 @@ public sealed partial class LoginCommandHandler(
     var email = credentials.Email!;
     var now = clock.GetUtcNow().UtcDateTime;
     var ipAddress = client.IpAddress;
-    var user = await users.FindByEmailAsync(email, credentials.CompanyId!.Value, cancellationToken)
-      .ConfigureAwait(false);
+    var user = await users.FindByEmailAsync(email, cancellationToken).ConfigureAwait(false);
 
     var failures = await attempts
       .GetFailuresAfterLastSuccessAsync(user?.Id, email, ipAddress, now - LockoutPolicy.Window, cancellationToken)

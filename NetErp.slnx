@@ -13,6 +13,13 @@
     <Project Path="src/services/Addresses/Addresses.Infrastructure/Addresses.Infrastructure.csproj" />
     <Project Path="src/services/Addresses/Addresses.Test/Addresses.Test.csproj" />
   </Folder>
+  <Folder Name="/src/services/Company/">
+    <Project Path="src/services/Company/Company.Api/Company.Api.csproj" />
+    <Project Path="src/services/Company/Company.Application/Company.Application.csproj" />
+    <Project Path="src/services/Company/Company.Domain/Company.Domain.csproj" />
+    <Project Path="src/services/Company/Company.Infrastructure/Company.Infrastructure.csproj" />
+    <Project Path="src/services/Company/Company.Test/Company.Test.csproj" />
+  </Folder>
   <Folder Name="/src/services/Identity/">
     <Project Path="src/services/Identity/Identity.Api/Identity.Api.csproj" />
     <Project Path="src/services/Identity/Identity.Application/Identity.Application.csproj" />

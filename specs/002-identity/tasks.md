@@ -268,7 +268,7 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 - [X] T078 Actualizar `specs/README.md` con la fila de Identity y su estado
 - [x] T079 Confirmar con el responsable del proyecto que aplicó en `erp` los [ajustes a la base real](data-model.md#ajustes-a-la-base-real) y cargó los roles. Si pide que se apliquen desde aquí, ejecutar el script solo con su aprobación explícita, porque modifica la base real
 - [ ] T080 Recorrer [quickstart.md](quickstart.md) completo, de la sección 1 a la 7, y anotar los resultados (SC-001 a SC-008). Anotar también qué IP registra `LoginAttempts.IpAddress` en local: si es una IP de la red interna de Docker y no la del equipo, la fila "desde otro equipo" del quickstart queda marcada como no verificable en local (R9), y el comportamiento por IP se da por comprobado con T037
-- [ ] T081 Aplicar en `src/services/Identity/Identity.Test/` la mitigación del código CRR0054 de CodeRush que exige `CLAUDE.md` para los proyectos `Test`. **Pendiente de decisión**: el responsable debe definir la solución, que todavía no está documentada ni aplicada en `Addresses.Test`; una vez definida, registrarla en research.md y aplicarla también en `src/services/Addresses/Addresses.Test/`. El cambio en `Addresses.Test` cumple una regla de `CLAUDE.md`, no agrega funcionalidad; confirmar con el responsable si va en la rama `002-identity` o en una rama aparte a partir de `develop`
+- [ ] T081 Aplicar en `src/services/Identity/Identity.Test/` y `src/services/Addresses/Addresses.Test/` la mitigación del código CRR0054 de CodeRush de `CLAUDE.md`. **Decidido por el responsable** (2026-12-25): `await` obligatorio en métodos `async Task`, con la regla activa. Una búsqueda de texto no encontró llamadas sin esperar en ninguno de los dos; falta confirmar en Visual Studio, con CodeRush, que no hay avisos CRR0054 y corregir los que aparezcan
 
 ## Phase 12: Correo único en toda la base (cambio del 2026-12-22)
 
@@ -285,6 +285,16 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 - [X] T085 Escribir `CreateUserCommandHandlerTests` y ajustar las pruebas y `Schema.sql` al nuevo tipo
 - [X] T086 Cambiar a `Guid` `User.Id`, los `UserId`, los DTO, las queries, los repositorios y la lectura de `sub`, y generar el valor en `CreateUserCommandHandler` (depende de T085)
 - [x] T087 Comprobar en `erp` que `UserId` es `uniqueidentifier` en `UserRoles`, `LoginAttempts` y `RefreshTokens` ([consulta](data-model.md#ajustes-a-la-base-real))
+
+## Phase 14: Inicio de sesión sin empresa (cambio del 2026-12-27)
+
+**Purpose**: `POST /login` pide solo correo y contraseña (FR-006); la empresa se obtiene del usuario y sigue en el token. Sustituye lo que dicen al respecto las tareas de la Phase 4 (US2). No cambia las tablas
+
+- [X] T088 Ajustar las pruebas de `Identity.Test` (`TestData`, `ApiTestBase`, `LoginTests`, `LoginLockoutTests`, `LocalizationTests`, `ServiceUnavailableTests`) y agregar la prueba de que la empresa sale del usuario y no de la petición. Deben fallar
+- [X] T089 Quitar la empresa de `LoginDTO`, `LoginValidator`, `LoginCommandHandler`, `LoginEndpoint` e `IUserRepository.FindByEmailAsync`; ajustar el mensaje `InvalidCredentials` en los dos idiomas (depende de T088)
+- [X] T090 Actualizar `contracts/identity-api.openapi.yaml`, `contracts/identity.bruno.json` y las referencias al inicio de sesión de `specs/003-company`
+- [X] T091 Ejecutar las pruebas de `Identity.Test`, `Company.Test` y `Gateway.Test` (depende de T089)
+- [ ] T092 Reconstruir el contenedor `identity-api` y comprobar CA04 a través del Gateway
 
 ---
 

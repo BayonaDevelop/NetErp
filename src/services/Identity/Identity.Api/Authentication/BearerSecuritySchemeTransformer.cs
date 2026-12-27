@@ -10,6 +10,8 @@ public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransforme
   public Task TransformAsync(
     OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
   {
+    cancellationToken.ThrowIfCancellationRequested();
+
     document.Components ??= new OpenApiComponents();
     document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
     document.Components.SecuritySchemes[TokenNames.BearerType] = new OpenApiSecurityScheme
@@ -25,6 +27,7 @@ public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransforme
   public Task TransformAsync(
     OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
   {
+    cancellationToken.ThrowIfCancellationRequested();
     if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>().Any())
     {
       operation.Security ??= [];

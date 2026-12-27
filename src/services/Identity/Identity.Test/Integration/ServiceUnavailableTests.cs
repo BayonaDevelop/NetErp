@@ -25,7 +25,7 @@ public sealed class ServiceUnavailableTests
   }
 
   [TestCase("POST", "/users", """{"email":"ana@empresa.mx","password":"Secreta123","company_id":1,"role_id":2}""")]
-  [TestCase("POST", "/login", """{"email":"ana@empresa.mx","password":"Secreta123","company_id":1}""")]
+  [TestCase("POST", "/login", """{"email":"ana@empresa.mx","password":"Secreta123"}""")]
   [TestCase("POST", "/refresh-token", """{"refresh_token":"abc"}""")]
   [TestCase("GET", "/users?company_id=1", null)]
   [TestCase("GET", "/users/0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70", null)]

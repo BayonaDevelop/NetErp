@@ -87,4 +87,10 @@
   <data name="HealthDescription" xml:space="preserve">
     <value>Checks the service and its database. Responds 503 if any check fails.</value>
   </data>
+  <data name="MessagingProviderInvalid" xml:space="preserve">
+    <value>Messaging:Provider must be Wolverine or MassTransit.</value>
+  </data>
+  <data name="ServiceBusConnectionStringMissing" xml:space="preserve">
+    <value>The connection string 'AzureServiceBus:ConnectionString' is missing or empty.</value>
+  </data>
 </root>

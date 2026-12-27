@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Commons.I18n;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,7 +21,10 @@ public static class InfrastructureServicesExtensions
       throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, message, specName));
     }
 
-    services.AddDbContext<TContext>(options => options.UseSqlServer(connectionString));
+    // El error de clave repetida incluye el valor (por ejemplo, un RFC o un correo): no debe llegar a los registros.
+    services.AddDbContext<TContext>(options => options
+      .UseSqlServer(connectionString)
+      .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.SaveChangesFailed)));
 
     var implementations =
       from type in infrastructureAssembly.GetExportedTypes()

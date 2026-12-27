@@ -1,4 +1,5 @@
 using Addresses.Domain.Entities;
+using Commons.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace Addresses.Infrastructure.Persistence;
@@ -20,5 +21,6 @@ public class AddressesDbContext(DbContextOptions<AddressesDbContext> options) : 
   {
     modelBuilder.HasDefaultSchema(Schema);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(AddressesDbContext).Assembly);
+    modelBuilder.AddSagaParticipation();
   }
 }

@@ -31,17 +31,22 @@ public sealed class UserRepository(IdentityDbContext context, TimeProvider clock
     }
   }
 
+  public async Task<bool> DeleteAsync(Guid id, long companyId, CancellationToken cancellationToken) =>
+    await context.Users
+      .Where(user => user.Id == id && user.CompanyId == companyId)
+      .ExecuteDeleteAsync(cancellationToken)
+      .ConfigureAwait(false) > 0;
+
   public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
     await context.Users
       .AnyAsync(user => user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
       .ConfigureAwait(false);
 
-  public async Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken) =>
+  public async Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
     await context.Users
       .Include(user => user.UserRoles)
       .ThenInclude(userRole => userRole.Role)
-      .FirstOrDefaultAsync(
-        user => user.CompanyId == companyId && user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
+      .FirstOrDefaultAsync(user => user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
       .ConfigureAwait(false);
 
   public async Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>

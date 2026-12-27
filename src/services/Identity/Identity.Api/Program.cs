@@ -6,6 +6,7 @@ using Commons.ExceptionHandlers;
 using Commons.Observability;
 using Identity.Api.Authentication;
 using Identity.Api.Security;
+using Identity.Application.Contracts;
 using Identity.Application.Resources;
 using Identity.Application.Security;
 using Identity.Infrastructure.Persistence;
@@ -43,6 +44,13 @@ builder.Services
   .RegistrationOfInfrastructureServices<IdentityDbContext>(
     builder.Configuration, typeof(IdentityDbContext).Assembly, SpecName)
   .RegistrationOfHealthChecks<IdentityDbContext>()
+  .RegistrationOfMessaging<IdentityDbContext>(builder.Configuration, messaging => messaging
+    .Handles<ValidateUser>()
+    .Handles<RegisterUser>()
+    .Handles<ReleaseUser>()
+    .Sends<UserValidated>()
+    .Sends<UserRegistered>()
+    .Sends<UserReleased>())
   .AddBearerSecurityScheme()
   .AddJwtAuthentication();
 

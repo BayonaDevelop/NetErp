@@ -13,6 +13,11 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
   - Swagger UI
   - Scalar
   - OpenTelemetry
+  - Serilog: registro de logs estructurados en los proyectos `Application`
+  - Loki: almacena los logs de todos los servicios, en su propio contenedor
+  - Tempo: almacena las trazas de todos los servicios, en su propio contenedor
+  - Mimir: almacena las métricas de todos los servicios, en su propio contenedor
+  - Grafana: interfaz única para consultar logs, trazas y métricas, en su propio contenedor
   - AspNet Core
   - Yarp
   - NUnit
@@ -21,6 +26,8 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
   - Kerstel
   - JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`): emisión y validación de tokens de acceso
   - `Microsoft.Extensions.Identity.Core`: solo `PasswordHasher<T>` para el hash de contraseñas
+  - Azure Service Bus: administrador de mensajes; en local, su emulador en Docker Compose
+  - WolverineFx y MassTransit 8.x (la 9 es comercial): envío y recepción de mensajes, intercambiables
   - Health Checks con EF Core (`Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`)
 
 - **Decisiones técnicas vigentes**:
@@ -40,6 +47,16 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
     - El servicio `Identity` emite los tokens de acceso como JWT firmados con HS256; la clave va en el secret `TokenSigningKey`
     - La vigencia del token de acceso se lee en minutos del parámetro `TokenTimeOut` (10 por defecto, de 1 a 1440)
     - Contraseñas con `PasswordHasher<T>`; tokens de renovación guardados solo como SHA-256
+  - Mensajería (spec `003-company`):
+    - Los servicios se comunican entre sí con mensajes de Azure Service Bus; las operaciones que abarcan varios usan una saga orquestada, con reversión completa si algo falla
+    - Los contratos de mensajes propios de un spec MUST ir en su proyecto `Application`, en el directorio `Contracts` (espacio de nombres `[spec].Application.Contracts`, por ejemplo `Addresses.Application.Contracts`)
+      - `Commons.Messaging.Contracts` solo contiene los contratos de uso general: los que no dependen del negocio de ningún spec (por ejemplo `ISagaMessage`, `ILocalizedMessage`, `MessageOutcome` y `MessageErrorDTO`)
+      - Que otro servicio envíe o reciba un mensaje no lo convierte en uso general: ese servicio MUST tener su propia copia en su `Contracts`, sin hacer referencia al proyecto `Application` del otro
+      - Todo mensaje MUST llevar `[MessageName("[spec]:[mensaje]")]` con el spec dueño (por ejemplo `Addresses:RegisterAddress`), igual en todas las copias; sin él, los servicios no se reconocen los mensajes
+      - El proyecto `Test` del spec que copia contratos MUST comprobar que cada copia coincide con su original; solo para eso y para simular a los participantes puede hacer referencia al `Application` del otro spec
+    - Los mensajes usan el sobre de MassTransit y una cola por mensaje, para que Wolverine y MassTransit se entiendan
+    - El secret `Messaging:Provider` (`Wolverine` o `MassTransit`) elige la librería de cada servicio; la conexión va en `AzureServiceBus:ConnectionString`
+    - Las tablas de mensajería y de sagas son genéricas y van en el esquema `messaging` (`specs/003-company/sql/messaging.sql`)
 
 No asumas lenguaje, framework, ni base de datos adicionales: se deciden en el `plan.md` de cada feature.
 Al aprobar un plan, actualiza esta sección.
@@ -61,6 +78,8 @@ Al aprobar un plan, actualiza esta sección.
 | **`[proyecto]`** | Módulo dentro de ese spec. | Valores fijos, no cambian. | `Domain`, `Application`, `Infrastructure`, `Api`, `Test` |
 
 - Todo proyecto `Api` MUST exponerse como contenedor de `Docker` sin `HTTPS`, con el puerto `8080`
+- Todo proyecto `Api` MUST usar por defecto el entorno de desarrollo (`ASPNETCORE_ENVIRONMENT=Development`), en su `Properties/launchSettings.json` y en su `Dockerfile`
+  - Para otro entorno MUST indicarse de forma explícita: `New-EnvFile.ps1 -Environment Production` (o `Staging`) en `Docker Compose`, o la variable `ASPNETCORE_ENVIRONMENT` al desplegar la imagen
 - Una vez creados todos los proyectos del spec hacer lo siguiente:
   - Comprobar si existe el proyecto `Gateway` en el directorio `src/infrastructure`. Si no existe, crearlo junto con `Gateway.Test`
   - Utilizando `Yarp` registrar en el `Gateway` los endpoints del proyecto `Api`
@@ -68,10 +87,15 @@ Al aprobar un plan, actualiza esta sección.
     - Cualquier configuración necesaria para un contenedor MUST estar en el directorio `config`/[nombre del contenedor]
       - Excepción: el certificado del `Gateway` va en `src/infrastructure/config/certs`
     - Si no existe crearlo
-      - Registrar un `OpenTelemetry Collector`
+      - Registrar `Loki`, `Tempo` y `Mimir`
+      - Registrar un `OpenTelemetry Collector` e indicarle que depende de `Loki`, `Tempo` y `Mimir`
+      - Registrar `Grafana` e indicarle que depende de `Loki`, `Tempo` y `Mimir`
       - Registrar el `Api` del spec e indicarle que depende del `OpenTelemetry Collector`
     - Si ya existe
+      - Registrar `Loki`, `Tempo`, `Mimir` y `Grafana` si faltan, con las mismas dependencias
       - Registrar el `Api` del spec e indicarle que depende del `OpenTelemetry Collector`
+    - `Loki`, `Tempo`, `Mimir` y `Grafana` MUST tener cada uno su propio contenedor, con una versión fija de la imagen, su configuración en `config/loki`, `config/tempo`, `config/mimir` y `config/grafana`, y sus datos en un volumen propio
+    - `Loki`, `Tempo` y `Mimir` MUST NOT publicar sus puertos fuera de la red de `Docker Compose`; se consultan solo desde `Grafana`
 - Certificado Kerstel
   - Proyecto `Gateway`
     - mkdir -p src/infrastructure/config/certs
@@ -95,7 +119,10 @@ Al aprobar un plan, actualiza esta sección.
 - Al unir cadenas de texto no utilizar concatenación, en su lugaar usar interpolación
 - Hacer que todos los proyectos ignoren los códigos CRR0030 y CRR0035 de CodeRush
 - Hacer que todos los proyectos `Test` y `Commons` ignoren el código CRR0038 de CodeRush
-- En todos los proyectos de `Test` implementar una solucion para mitigar el codigo CRR0054 de CodeRush
+- En todos los proyectos de `Test` mitigar el código CRR0054 de CodeRush (método asíncrono llamado sin esperar su tarea) con `await` obligatorio:
+  - Toda prueba o método auxiliar que llame a un método asíncrono MUST ser `async Task` (o `async Task<T>`) y esperar la llamada con `await`; varias tareas simultáneas se esperan con `await Task.WhenAll(...)`
+  - MUST NOT descartarse la tarea (`_ = MetodoAsync()`), usarse `async void`, `.Result`, `.Wait()` ni `GetAwaiter().GetResult()`
+  - MUST NOT desactivarse la regla en `.editorconfig`
 - Consideraciones para las entidades de bases de datos:
   - Las clases MUST ser de tipo `partial`
   - Los nombres de las entidades MUST basarse en el nombre de las tablas, en inglés y en singular (por ejemplo, la tabla `Addresses` corresponde a la entidad `Address`)
@@ -121,6 +148,19 @@ Al aprobar un plan, actualiza esta sección.
   - Si el endpoint maneja paginado, MUST documentar el encabezado `X-Pagination` en `OpenApi`
     - En `OpenApi`, el encabezado de la petición MUST documentarse como texto (`type: string`) con un ejemplo JSON (`{"page":1,"page_size":10}`), y su descripción MUST indicar los campos y sus límites
     - MUST NOT documentarse el encabezado de la petición con `content: application/json`: `Scalar` enviaría `page,1,page_size,10` en lugar del JSON y el `Api` lo rechazaría
+- Consideraciones para la exportación a `Bruno`:
+  - Cada spec MUST generar el archivo `specs/[directorio de la spec]/contracts/[nombre del spec].bruno.json`, con el nombre del spec en minúsculas (por ejemplo, `specs/001-addresses/contracts/addresses.bruno.json`)
+  - MUST ser una colección en el formato JSON de `Bruno`, importable sin cambios, con el nombre `NetErp - [spec]`
+  - MUST incluir todos los endpoints del spec registrados en el `Gateway`, también `health`, agrupados en carpetas; el documento `/openapi/<spec>/v1.json` no se incluye
+  - Las peticiones MUST ir al `Gateway` mediante la variable `{{base_url}}` del entorno `Local` (`https://localhost:8443`), nunca directamente al `Api`
+  - Cada petición MUST incluir su descripción, el encabezado `Accept-Language` y, si aplica, un cuerpo de ejemplo, `X-Pagination` y el token `Bearer` con `{{access_token}}`
+  - MUST NOT contener contraseñas, tokens ni otros secretos: sus variables van vacías y con `"secret": true`
+  - Al agregar, cambiar o quitar un endpoint MUST actualizarse el archivo en la misma spec; el `tasks.md` de cada spec MUST incluir la tarea de generarlo
+  - Cada vez que se ejecute `/speckit-implement`, antes de darlo por terminado, MUST actualizarse los archivos de `Bruno` de todas las specs, no solo el de la spec en curso:
+    - Comparar cada archivo con las rutas del `Gateway` y los endpoints de su `Api`: agregar los que falten, corregir los que hayan cambiado y quitar los que ya no existan
+    - Si a una spec con `Api` le falta el archivo, crearlo; si un archivo ya está al día, no modificarlo
+    - Conservar las variables, los ejemplos y los scripts que sigan siendo válidos
+    - Indicar en el resumen final qué archivos cambiaron
 - Consideraciones para la salud de la aplicación:
   - Todo proyecto `Api` MUST exponer el endpoint `GET api/v1/[nombre del spec]/health` (por ejemplo, `api/v1/addresses/health`), accesible desde el `Gateway` como los demás
   - MUST comprobar la aplicación (`self`) y la base de datos de `ConnectionStrings:[spec]` (`database`), usando los Health Checks de ASP.NET Core
@@ -128,6 +168,36 @@ Al aprobar un plan, actualiza esta sección.
   - La respuesta MUST NOT incluir cadenas de conexión, mensajes de excepciones ni otros datos internos
   - MUST existir en la documentación de `OpenApi`, con sus respuestas 200 y 503 y sus ejemplos
   - Las pruebas MUST comprobar la respuesta 200 con la base disponible y la 503 con la base inaccesible
+- Consideraciones para los logs:
+  - Todos los proyectos `Application` MUST registrar sus logs con `Serilog`; las clases escriben mediante `ILogger<T>`, sin usar directamente `Serilog.Log` ni `Console`
+  - Los paquetes y la configuración de `Serilog` van solo en `Commons`; cada `Application` los obtiene por su referencia a `Commons` y ninguna spec define una configuración propia
+  - Los logs son distribuidos: cada servicio los envía por OTLP al `OpenTelemetry Collector` y este los reenvía a `Loki`; los servicios MUST NOT conectarse directamente a `Loki` ni guardar logs en archivos
+  - Cada log MUST enviarse una sola vez: `Serilog` sustituye a `WithLogging` de OpenTelemetry
+  - Cada log MUST incluir el nombre del servicio (`service.name`) y, dentro de una petición o mensaje, su `TraceId` y `SpanId`, para seguir una operación entre varios servicios
+  - Los mensajes MUST ser plantillas estructuradas en inglés (`"The saga {SagaId} failed"`); MUST NOT armarse con interpolación. Es la excepción a la regla de unir cadenas
+  - Los niveles mínimos se configuran en la sección `Serilog:MinimumLevel` de cada `appsettings.json`; por defecto `Information`, y `Warning` para `Microsoft.AspNetCore` y `Microsoft.EntityFrameworkCore`. En desarrollo se registra todo (ver las consideraciones para la observabilidad)
+  - Los logs MUST NOT contener contraseñas, tokens, cadenas de conexión ni otros secretos, ni el cuerpo completo de peticiones o mensajes
+  - Si `Loki` o el `OpenTelemetry Collector` no responden, el servicio MUST seguir funcionando; los logs también se escriben en la consola del contenedor
+- Consideraciones para la observabilidad:
+  - Los servicios envían logs, trazas y métricas por OTLP solo al `OpenTelemetry Collector`, que los reparte: logs a `Loki`, trazas a `Tempo` y métricas a `Mimir`; los servicios MUST NOT conectarse directamente a ninguno de ellos
+  - `Tempo` y `Mimir` MUST ejecutarse en modo monolítico (un solo proceso) y guardar sus datos en su volumen, igual que `Loki`
+  - Los días que se conservan los logs, las trazas y las métricas MUST ir en el secret `TelemetryRetentionDays` del proyecto `Gateway` (30 por defecto, el mismo valor para los tres); MUST NOT ir fijos en `config` ni en el `docker-compose`
+    - `New-EnvFile.ps1` los copia al `.env` en horas (`TELEMETRY_RETENTION`), y `Loki`, `Tempo` y `Mimir` los leen de esa variable
+  - `Grafana` es la única interfaz para consultar la telemetría:
+    - `Loki`, `Tempo` y `Mimir` MUST registrarse como fuentes de datos con archivos de aprovisionamiento en `config/grafana`, no a mano; `Mimir` se registra con el tipo `prometheus`, porque usa esa misma API
+    - MUST poder pasarse de un log a su traza, y de una traza a sus logs, mediante el `TraceId`
+    - Su puerto MUST publicarse solo en el equipo local (`127.0.0.1:3000`) y MUST NOT registrarse en el `Gateway`
+    - MUST pedir inicio de sesión; la contraseña de administrador va en el secret `GrafanaPassword` del proyecto `Gateway`, y `New-EnvFile.ps1` la copia al `.env`
+  - En desarrollo (`ASPNETCORE_ENVIRONMENT=Development`) MUST registrarse el 100% de los eventos de logs, trazas y métricas:
+    - Logs: nivel mínimo `Verbose` para todas las categorías, sin excepciones por espacio de nombres, en el `appsettings.Development.json` de cada `Api` y del `Gateway`
+    - Trazas: muestreo del 100% (`AlwaysOnSampler`), aunque la petición recibida indique que su traza no se muestrea
+    - Métricas: todas las de la instrumentación registrada, sin vistas ni filtros que las descarten
+    - El `OpenTelemetry Collector` MUST NOT muestrear, filtrar ni descartar eventos
+    - Los contenedores de los `Api` y del `Gateway` MUST tener `ASPNETCORE_ENVIRONMENT` con el valor `${NETERP_ENVIRONMENT:-Development}` en el `docker-compose`
+    - Los logs de consola de los contenedores MUST NOT limitarse en desarrollo; en los demás entornos MUST limitarse a 3 archivos de 10 MB por contenedor, en `docker-compose.limits.yml`, donde MUST registrarse todo contenedor nuevo
+    - Las reglas sobre contraseñas, tokens y otros secretos también aplican en desarrollo; MUST NOT activarse `EnableSensitiveDataLogging` de EF Core
+  - Las trazas y las métricas MUST NOT contener contraseñas, tokens, cadenas de conexión ni otros secretos
+  - Si algún contenedor de observabilidad no responde, los servicios MUST seguir funcionando
 - Consideraciones para seguridad
   - Se utilizará `Kerstel`
   - Las tablas necesarias para el spec `Identity` ya existen en la base de datos
@@ -174,9 +244,14 @@ Al aprobar un plan, actualiza esta sección.
     - `RegistrationOfI18n`: registra el soporte multilenguaje en el proyecto Api llamando a `I18n.AddMultiLanguageSupport`.
     - `RegistrationOfHealthChecks`: registra las comprobaciones de salud de la aplicación y de la base de datos, y el endpoint `health` de cada `Api`.
     - `RegistrationOfOpenApi`: registra OpenAPI de forma compartida. Solo genera el documento JSON de cada servicio, sin interfaz;</br> el Gateway lo publica en `/openapi/<spec>/v1.json` y lo muestra con Swagger UI y Scalar.
+  - **Messaging:** directorio con la mensajería que usan todas las specs; cada `Api` la registra con `RegistrationOfMessaging`:
+    - `Contracts`: solo los contratos de uso general; los propios de cada spec van en `[spec].Application/Contracts`.
+    - `Sagas`: `SagaInstance` (estado de quien orquesta) y `SagaOperation` (lo que hizo cada participante).
+    - `MessageResult<TValue>`: convierte el resultado de una operación, o su excepción, en la respuesta a un mensaje.
+    - `IMessageHandler<TMessage>`, `IMessageSender` (envío inmediato) e `IMessageOutbox` (envío junto con el `DbContext`); ninguna spec usa Wolverine ni MassTransit directamente.
   - **Observability:** directorio con la telemetría de OpenTelemetry que usan todas las specs; cada `Api` y el `Gateway` la registran con `ObservabilityExtensions`:
     - `ObservabilitySettings`: clase sellada con la configuración; la constante `SectionName = "Observability"`, la propiedad `OtlpEndpoint` (por defecto `"http://localhost:4317"`) y la propiedad `ServiceVersion` (por defecto `"1.0.0"`).
-    - `ObservabilityExtensions`: clase estática que registra OpenTelemetry usando `ObservabilitySettings`.
+    - `ObservabilityExtensions`: clase estática que registra OpenTelemetry y `Serilog` usando `ObservabilitySettings`; los logs van al mismo `OtlpEndpoint` que las trazas y las métricas.
 - **TDD:** primero la prueba que falla, luego el mínimo código que la pasa, luego refactorizar.
 - **CQRS:** la lógica de Application se expresa como commands y queries del Mediator de Commons; no se usa MediatR.
 - **DTO's:** Toda clase que defina un DTO MUST tener el sufijo `DTO`

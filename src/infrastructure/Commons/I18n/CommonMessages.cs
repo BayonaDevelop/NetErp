@@ -24,6 +24,8 @@ public static class CommonMessages
   public const string IntegerRequired = nameof(IntegerRequired);
   public const string PaginationMalformed = nameof(PaginationMalformed);
   public const string ConnectionStringMissing = nameof(ConnectionStringMissing);
+  public const string MessagingProviderInvalid = nameof(MessagingProviderInvalid);
+  public const string ServiceBusConnectionStringMissing = nameof(ServiceBusConnectionStringMissing);
   public const string AcceptLanguageDescription = nameof(AcceptLanguageDescription);
   public const string PaginationRequestDescription = nameof(PaginationRequestDescription);
   public const string PaginationResponseDescription = nameof(PaginationResponseDescription);

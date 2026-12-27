@@ -1,0 +1,38 @@
+# Limita los logs de consola. New-EnvFile.ps1 solo lo activa fuera de desarrollo.
+x-limited-logs: &limited-logs
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  otel-collector:
+    <<: *limited-logs
+
+  loki:
+    <<: *limited-logs
+
+  tempo:
+    <<: *limited-logs
+
+  mimir:
+    <<: *limited-logs
+
+  grafana:
+    <<: *limited-logs
+
+  azure-service-bus:
+    <<: *limited-logs
+
+  addresses-api:
+    <<: *limited-logs
+
+  identity-api:
+    <<: *limited-logs
+
+  company-api:
+    <<: *limited-logs
+
+  gateway:
+    <<: *limited-logs

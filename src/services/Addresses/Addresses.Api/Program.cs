@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Addresses.Application.Contracts;
 using Addresses.Application.Resources;
 using Addresses.Infrastructure.Persistence;
 using Commons.AppServices;
@@ -24,7 +25,12 @@ builder.Services
   .RegistrationOfApplicationServices(typeof(AddressesMessages).Assembly)
   .RegistrationOfInfrastructureServices<AddressesDbContext>(
     builder.Configuration, typeof(AddressesDbContext).Assembly, SpecName)
-  .RegistrationOfHealthChecks<AddressesDbContext>();
+  .RegistrationOfHealthChecks<AddressesDbContext>()
+  .RegistrationOfMessaging<AddressesDbContext>(builder.Configuration, messaging => messaging
+    .Handles<RegisterAddress>()
+    .Handles<ReleaseAddress>()
+    .Sends<AddressRegistered>()
+    .Sends<AddressReleased>());
 
 var app = builder.Build();
 

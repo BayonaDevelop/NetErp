@@ -30,6 +30,9 @@ public sealed class SqlServerFixture
     ConnectionString = connectionString;
     await DropSchemaAsync(CancellationToken.None).ConfigureAwait(false);
     await ExecuteAsync("CREATE SCHEMA [addresses]", CancellationToken.None).ConfigureAwait(false);
+    await ExecuteAsync(
+        "IF SCHEMA_ID('messaging') IS NULL EXEC('CREATE SCHEMA [messaging]')", CancellationToken.None)
+      .ConfigureAwait(false);
     await ExecuteAsync(await ReadSchemaAsync(CancellationToken.None).ConfigureAwait(false), CancellationToken.None)
       .ConfigureAwait(false);
   }
@@ -54,7 +57,8 @@ public sealed class SqlServerFixture
   public static async Task ResetAsync(CancellationToken cancellationToken)
   {
     var statements = TablesInDeletionOrder.Select(table => $"DELETE FROM [addresses].[{table}];");
-    await ExecuteAsync(string.Concat(statements), cancellationToken).ConfigureAwait(false);
+    await ExecuteAsync($"DELETE FROM [messaging].[SagaOperations]; {string.Concat(statements)}", cancellationToken)
+      .ConfigureAwait(false);
   }
 
   public static async Task ExecuteAsync(string sql, CancellationToken cancellationToken)
@@ -122,7 +126,9 @@ public sealed class SqlServerFixture
   private static async Task DropSchemaAsync(CancellationToken cancellationToken)
   {
     var statements = TablesInDeletionOrder.Select(table => $"DROP TABLE IF EXISTS [addresses].[{table}];");
-    await ExecuteAsync($"{string.Concat(statements)} DROP SCHEMA IF EXISTS [addresses];", cancellationToken)
+    await ExecuteAsync(
+        $"{string.Concat(statements)} DROP SCHEMA IF EXISTS [addresses]; DROP TABLE IF EXISTS [messaging].[SagaOperations];",
+        cancellationToken)
       .ConfigureAwait(false);
   }
 

@@ -1,0 +1,48 @@
+target: all
+multitenancy_enabled: false
+
+server:
+  http_listen_port: 8080
+
+common:
+  storage:
+    backend: filesystem
+
+blocks_storage:
+  storage_prefix: blocks
+  filesystem:
+    dir: /data/storage
+  tsdb:
+    dir: /data/tsdb
+  bucket_store:
+    sync_dir: /data/tsdb-sync
+
+compactor:
+  data_dir: /data/compactor
+  sharding_ring:
+    kvstore:
+      store: memberlist
+
+ingester:
+  ring:
+    replication_factor: 1
+    kvstore:
+      store: memberlist
+
+ruler_storage:
+  storage_prefix: ruler
+  filesystem:
+    dir: /data/storage
+
+alertmanager_storage:
+  storage_prefix: alertmanager
+  filesystem:
+    dir: /data/storage
+
+usage_stats:
+  enabled: false
+
+limits:
+  compactor_blocks_retention_period: ${TELEMETRY_RETENTION}
+  # Nombres con unidad, como los usan los tableros publicados: http_server_request_duration_seconds_count.
+  otel_metric_suffixes_enabled: true

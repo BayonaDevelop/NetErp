@@ -1,4 +1,5 @@
 using Commons.I18n;
+using Commons.Mediator;
 using FluentValidation;
 using Identity.Application.Resources;
 
@@ -18,6 +19,14 @@ public static class EmailRules
       .WithMessage(_ => localizer[IdentityMessages.EmailTooLong])
       .EmailAddress()
       .WithMessage(_ => localizer[IdentityMessages.EmailInvalid]);
+
+  public static IRuleBuilderOptions<T, string?> MustBeNewEmail<T>(
+    this IRuleBuilderInitial<T, string?> rule, IMediator mediator, ResxLocalizer localizer) =>
+    rule
+      .MustBeEmail(localizer)
+      .MustAsync(async (email, cancellationToken) =>
+        !await mediator.QueryAsync(new EmailExistsQuery(email!), cancellationToken).ConfigureAwait(false))
+      .WithMessage(_ => localizer[IdentityMessages.EmailAlreadyExists]);
 
   public static IRuleBuilderOptions<T, long?> MustBeCompanyId<T>(
     this IRuleBuilderInitial<T, long?> rule, ResxLocalizer localizer) =>

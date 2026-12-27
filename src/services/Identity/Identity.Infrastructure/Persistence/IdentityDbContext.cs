@@ -1,3 +1,4 @@
+using Commons.Messaging;
 using Identity.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,5 +18,6 @@ public class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : Db
   {
     modelBuilder.HasDefaultSchema(Schema);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(IdentityDbContext).Assembly);
+    modelBuilder.AddSagaParticipation();
   }
 }

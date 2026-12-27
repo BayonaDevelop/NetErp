@@ -6,6 +6,66 @@ services:
     command: ["--config=/etc/otel-collector/config.yaml"]
     volumes:
       - ./config/otel-collector:/etc/otel-collector:ro
+    depends_on:
+      - loki
+      - tempo
+      - mimir
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/config.yaml", "-config.expand-env=true"]
+    environment:
+      TELEMETRY_RETENTION: ${TELEMETRY_RETENTION:?Ejecuta New-EnvFile.ps1}
+    volumes:
+      - ./config/loki:/etc/loki:ro
+      - loki-data:/loki
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    command: ["-config.file=/etc/tempo/config.yaml", "-config.expand-env=true"]
+    environment:
+      TELEMETRY_RETENTION: ${TELEMETRY_RETENTION:?Ejecuta New-EnvFile.ps1}
+    volumes:
+      - ./config/tempo:/etc/tempo:ro
+      - tempo-data:/var/tempo
+
+  mimir:
+    image: grafana/mimir:3.2.7
+    command: ["-config.file=/etc/mimir/config.yaml", "-config.expand-env=true"]
+    environment:
+      TELEMETRY_RETENTION: ${TELEMETRY_RETENTION:?Ejecuta New-EnvFile.ps1}
+    volumes:
+      - ./config/mimir:/etc/mimir:ro
+      - mimir-data:/data
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Ejecuta New-EnvFile.ps1}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./config/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - loki
+      - tempo
+      - mimir
+
+  # Usa el SQL Server del equipo con la cuenta sa. Al levantarlo se acepta su licencia.
+  azure-service-bus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1
+    environment:
+      ACCEPT_EULA: "Y"
+      SQL_SERVER: ${AZURE_SERVICE_BUS_SQL_SERVER:?Ejecuta New-EnvFile.ps1}
+      MSSQL_SA_PASSWORD: ${AZURE_SERVICE_BUS_SQL_PASSWORD:?Ejecuta New-EnvFile.ps1}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:5300:5300"
+    volumes:
+      - ./config/azure-service-bus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
 
   addresses-api:
     build:
@@ -13,11 +73,17 @@ services:
       dockerfile: src/services/Addresses/Addresses.Api/Dockerfile
     environment:
       ConnectionStrings__Addresses: ${ADDRESSES_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      Messaging__Provider: ${ADDRESSES_MESSAGING_PROVIDER:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__ConnectionString: ${AZURE_SERVICE_BUS_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__AdministrationConnectionString: ${AZURE_SERVICE_BUS_ADMINISTRATION_CONNECTION_STRING-}
       Observability__OtlpEndpoint: http://otel-collector:4317
+      ASPNETCORE_ENVIRONMENT: ${NETERP_ENVIRONMENT:-Development}
     extra_hosts:
       - host.docker.internal:host-gateway
     depends_on:
       - otel-collector
+      - azure-service-bus
+    restart: on-failure
 
   identity-api:
     build:
@@ -27,11 +93,35 @@ services:
       ConnectionStrings__Identity: ${IDENTITY_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
       TokenSigningKey: ${IDENTITY_TOKEN_SIGNING_KEY:?Ejecuta New-EnvFile.ps1}
       TokenTimeOut: ${TOKEN_TIME_OUT:-10}
+      Messaging__Provider: ${IDENTITY_MESSAGING_PROVIDER:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__ConnectionString: ${AZURE_SERVICE_BUS_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__AdministrationConnectionString: ${AZURE_SERVICE_BUS_ADMINISTRATION_CONNECTION_STRING-}
       Observability__OtlpEndpoint: http://otel-collector:4317
+      ASPNETCORE_ENVIRONMENT: ${NETERP_ENVIRONMENT:-Development}
     extra_hosts:
       - host.docker.internal:host-gateway
     depends_on:
       - otel-collector
+      - azure-service-bus
+    restart: on-failure
+
+  company-api:
+    build:
+      context: .
+      dockerfile: src/services/Company/Company.Api/Dockerfile
+    environment:
+      ConnectionStrings__Company: ${COMPANY_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      Messaging__Provider: ${COMPANY_MESSAGING_PROVIDER:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__ConnectionString: ${AZURE_SERVICE_BUS_CONNECTION_STRING:?Ejecuta New-EnvFile.ps1}
+      AzureServiceBus__AdministrationConnectionString: ${AZURE_SERVICE_BUS_ADMINISTRATION_CONNECTION_STRING-}
+      Observability__OtlpEndpoint: http://otel-collector:4317
+      ASPNETCORE_ENVIRONMENT: ${NETERP_ENVIRONMENT:-Development}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      - otel-collector
+      - azure-service-bus
+    restart: on-failure
 
   gateway:
     build:
@@ -41,6 +131,7 @@ services:
       Kestrel__Certificates__Default__Path: /https/certificado.pfx
       Kestrel__Certificates__Default__Password: ${GATEWAY_CERTIFICATE_PASSWORD:?Ejecuta New-EnvFile.ps1}
       Observability__OtlpEndpoint: http://otel-collector:4317
+      ASPNETCORE_ENVIRONMENT: ${NETERP_ENVIRONMENT:-Development}
     ports:
       - "8443:8443"
     volumes:
@@ -48,4 +139,11 @@ services:
     depends_on:
       - addresses-api
       - identity-api
+      - company-api
       - otel-collector
+
+volumes:
+  loki-data:
+  tempo-data:
+  mimir-data:
+  grafana-data:

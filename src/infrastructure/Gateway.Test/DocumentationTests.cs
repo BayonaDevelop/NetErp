@@ -30,7 +30,8 @@ public sealed class DocumentationTests : GatewayTestBase
     Assert.That(documents, Is.EqualTo(
     [
       "addresses-v1|Addresses v1|/openapi/addresses/v1.json",
-      "identity-v1|Identity v1|/openapi/identity/v1.json"
+      "identity-v1|Identity v1|/openapi/identity/v1.json",
+      "company-v1|Company v1|/openapi/company/v1.json"
     ]));
   }
 }
