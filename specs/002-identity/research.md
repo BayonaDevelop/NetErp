@@ -105,7 +105,7 @@ En cada petición a un endpoint protegido, el evento `OnTokenValidated` de `JwtB
 
 **Decision**: antes de comprobar la contraseña se calcula si la cuenta está bloqueada, con los intentos de la tabla `LoginAttempts`:
 
-1. La cuenta es el usuario (`UserId`) si existe para ese correo y empresa; si no existe, el correo, entre los intentos sin usuario.
+1. La cuenta es el usuario (`UserId`) si existe para ese correo; si no existe, el correo, entre los intentos sin usuario.
 2. Solo cuentan los intentos de esa cuenta desde la IP de la petición ([R9](#r9-dirección-ip-de-origen)), comparando `IpAddress`; si la petición no tiene IP identificable, cuentan los intentos con `IpAddress` vacía (aclaración del 2026-12-20).
 3. Se leen los intentos fallidos posteriores al último exitoso de esa cuenta desde esa IP, y de los últimos 20 minutos.
 4. Sea `F` el fallo más reciente. La cuenta está bloqueada desde esa IP si `F` ocurrió hace menos de 10 minutos y hay al menos 3 fallos en el intervalo `(F − 10 min, F]`.
@@ -113,7 +113,7 @@ En cada petición a un endpoint protegido, el evento `OnTokenValidated` de `JwtB
 
 Ejemplo: fallos a los minutos 0, 1 y 2 → bloqueada hasta el minuto 12. Un fallo en el minuto 13 no bloquea: en `(3, 13]` solo hay uno.
 
-**Rationale**: como los intentos bloqueados no se guardan, el último fallo guardado es siempre el tercero, y el bloqueo dura exactamente 10 minutos desde él (FR-010). La ventana de 20 minutos acota la consulta. `LoginAttempts` no tiene la empresa, por eso las cuentas existentes se cuentan por usuario (supuesto de la spec). Contar también por IP evita que un tercero bloquee a un usuario legítimo desde otra red; a cambio, un atacante puede probar 3 contraseñas por cada IP que controle. Se acepta en esta versión.
+**Rationale**: como los intentos bloqueados no se guardan, el último fallo guardado es siempre el tercero, y el bloqueo dura exactamente 10 minutos desde él (FR-010). La ventana de 20 minutos acota la consulta. Las cuentas existentes se cuentan por usuario (supuesto de la spec). Contar también por IP evita que un tercero bloquee a un usuario legítimo desde otra red; a cambio, un atacante puede probar 3 contraseñas por cada IP que controle. Se acepta en esta versión.
 
 **Sin cambios en la tabla**: `LoginAttempts` ya guarda `IpAddress`.
 

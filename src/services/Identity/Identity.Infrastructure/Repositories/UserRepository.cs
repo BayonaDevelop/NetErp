@@ -42,12 +42,11 @@ public sealed class UserRepository(IdentityDbContext context, TimeProvider clock
       .AnyAsync(user => user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
       .ConfigureAwait(false);
 
-  public async Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken) =>
+  public async Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
     await context.Users
       .Include(user => user.UserRoles)
       .ThenInclude(userRole => userRole.Role)
-      .FirstOrDefaultAsync(
-        user => user.CompanyId == companyId && user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
+      .FirstOrDefaultAsync(user => user.Email.CompareTo(email.Trim()) == 0, cancellationToken)
       .ConfigureAwait(false);
 
   public async Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>

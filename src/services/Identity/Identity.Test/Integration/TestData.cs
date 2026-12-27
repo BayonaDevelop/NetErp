@@ -36,6 +36,6 @@ public static class TestData
     string email = Email, string password = Password, long companyId = CompanyId, int roleId = SellerRoleId) =>
     new Dictionary<string, object> { ["email"] = email, ["password"] = password, ["company_id"] = companyId, ["role_id"] = roleId };
 
-  public static object Credentials(string email = Email, string password = Password, long companyId = CompanyId) =>
-    new Dictionary<string, object> { ["email"] = email, ["password"] = password, ["company_id"] = companyId };
+  public static object Credentials(string email = Email, string password = Password) =>
+    new Dictionary<string, object> { ["email"] = email, ["password"] = password };
 }

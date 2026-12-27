@@ -14,8 +14,7 @@ public sealed class LoginEndpoint : IEndpoint
   private static readonly LoginDTO RequestExample = new()
   {
     Email = "ana@empresa.mx",
-    Password = "Secreta123",
-    CompanyId = 1
+    Password = "Secreta123"
   };
 
   public void Map(IEndpointRouteBuilder routes) =>

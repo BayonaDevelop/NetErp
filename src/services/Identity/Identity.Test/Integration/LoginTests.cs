@@ -49,6 +49,21 @@ public sealed class LoginTests : ApiTestBase
     });
   }
 
+  [TestCase("")]
+  [TestCase(""","company_id":1""")]
+  [Category("FR-006")]
+  public async Task TheCompanyComesFromTheUserAndNotFromTheRequestAsync(string extraProperty)
+  {
+    await CreateUserAsync(CancellationToken.None, companyId: TestData.OtherCompanyId).ConfigureAwait(false);
+    var json = $$"""{"email":"{{TestData.Email}}","password":"{{TestData.Password}}"{{extraProperty}}}""";
+
+    var response = await PostJsonAsync("/login", json, CancellationToken.None).ConfigureAwait(false);
+
+    Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
+    var payload = TokenReader.PayloadJson(response.Text("access_token"));
+    Assert.That(payload.GetProperty("company_id").GetInt64(), Is.EqualTo(TestData.OtherCompanyId));
+  }
+
   [TestCase(null, 600)]
   [TestCase("1", 60)]
   [TestCase("1440", 86400)]
@@ -81,7 +96,6 @@ public sealed class LoginTests : ApiTestBase
     [
       TestData.Credentials(password: TestData.WrongPassword),
       TestData.Credentials(UnknownEmail),
-      TestData.Credentials(companyId: TestData.OtherCompanyId),
       TestData.Credentials(TestData.OtherEmail)
     ];
 
@@ -93,11 +107,11 @@ public sealed class LoginTests : ApiTestBase
       messages.Add($"{response.Title}|{response.Detail}");
     }
 
-    Assert.That(messages, Is.All.EqualTo("No autorizado|El correo, la contraseña o la empresa no son válidos."));
+    Assert.That(messages, Is.All.EqualTo("No autorizado|El correo o la contraseña no son válidos."));
   }
 
-  [TestCase("{}", "email password company_id")]
-  [TestCase("""{"email":"sin-arroba","password":"x","company_id":0}""", "email company_id")]
+  [TestCase("{}", "email password")]
+  [TestCase("""{"email":"sin-arroba","password":"x"}""", "email")]
   [Category("FR-006")]
   public async Task RejectsMissingOrInvalidValuesAsync(string json, string properties)
   {

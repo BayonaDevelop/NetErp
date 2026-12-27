@@ -19,7 +19,7 @@ public sealed class StubUserRepository : IUserRepository
   public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
     throw new NotSupportedException();
 
-  public Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken) =>
+  public Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
     throw new NotSupportedException();
 
   public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>

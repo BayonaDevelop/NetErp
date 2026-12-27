@@ -64,9 +64,9 @@ public abstract class ApiTestBase
   }
 
   protected async Task<TokensResponse> LoginAsync(
-    CancellationToken cancellationToken, string email = TestData.Email, long companyId = TestData.CompanyId)
+    CancellationToken cancellationToken, string email = TestData.Email)
   {
-    var response = await PostAsync("/login", TestData.Credentials(email, companyId: companyId), cancellationToken)
+    var response = await PostAsync("/login", TestData.Credentials(email), cancellationToken)
       .ConfigureAwait(false);
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK), response.Body.ToString());
     return new TokensResponse(response.Text("access_token"), response.Text("refresh_token"));

@@ -78,7 +78,7 @@ Base SQL Server, esquema `sec`, intercalación `SQL_Latin1_General_CP1_CI_AS`. L
 
 ### Inicio de sesión (HU2)
 
-`email`, `password` y `company_id` obligatorios; `email` con formato de correo y `company_id` entero positivo. Errores de formato: 400. Credenciales que no coinciden: 401 genérico.
+`email` y `password` obligatorios; `email` con formato de correo. No se pide la empresa: se obtiene del usuario. Errores de formato: 400. Credenciales que no coinciden: 401 genérico.
 
 ### Renovación (HU3)
 

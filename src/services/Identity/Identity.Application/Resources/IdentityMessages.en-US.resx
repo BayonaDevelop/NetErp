@@ -61,7 +61,7 @@
     <value>The refresh token is required.</value>
   </data>
   <data name="InvalidCredentials" xml:space="preserve">
-    <value>The email, password or company are not valid.</value>
+    <value>The email or password are not valid.</value>
   </data>
   <data name="AccountLocked" xml:space="preserve">
     <value>The account is temporarily locked due to failed attempts. Try again in a few minutes.</value>

@@ -90,18 +90,13 @@ public sealed class LoginLockoutTests : ApiTestBase
     Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
   }
 
-  [TestCase(TestData.CompanyId, FirstIp, HttpStatusCode.TooManyRequests)]
-  [TestCase(TestData.OtherCompanyId, FirstIp, HttpStatusCode.TooManyRequests)]
-  [TestCase(TestData.CompanyId, SecondIp, HttpStatusCode.Unauthorized)]
-  public async Task AnUnknownEmailIsLockedInEveryCompanyFromItsIpAsync(
-    long companyId, string ipAddress, HttpStatusCode expected)
+  [TestCase(FirstIp, HttpStatusCode.TooManyRequests)]
+  [TestCase(SecondIp, HttpStatusCode.Unauthorized)]
+  public async Task AnUnknownEmailIsLockedFromItsIpAsync(string ipAddress, HttpStatusCode expected)
   {
     await FailAsync(3, FirstIp, UnknownEmail).ConfigureAwait(false);
 
-    var response = await PostAsync(
-        "/login", TestData.Credentials(UnknownEmail, companyId: companyId), CancellationToken.None,
-        forwardedFor: ipAddress)
-      .ConfigureAwait(false);
+    var response = await LoginFromAsync(ipAddress, email: UnknownEmail).ConfigureAwait(false);
 
     Assert.That(response.Status, Is.EqualTo(expected));
   }

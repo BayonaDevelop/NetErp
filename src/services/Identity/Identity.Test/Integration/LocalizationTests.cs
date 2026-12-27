@@ -49,7 +49,7 @@ public sealed class LocalizationTests : ApiTestBase
     Assert.That(response.Errors("email"), Is.EqualTo([message]));
   }
 
-  [TestCase("en-US", "Unauthorized", "The email, password or company are not valid.")]
+  [TestCase("en-US", "Unauthorized", "The email or password are not valid.")]
   public async Task RejectedCredentialsAreTranslatedAsync(string? language, string title, string detail)
   {
     var response = await PostAsync("/login", TestData.Credentials(), CancellationToken.None, language: language)

@@ -79,7 +79,7 @@ docker compose up -d
 | :--- | :--- | :--- | :--- |
 | 1 | Alta válida, con el ejemplo de la documentación y una localidad existente | 201 con `id`, `address_id` y `user_id` | CA1, CA2, CA3 |
 | 2 | `GET /api/v1/addresses/{address_id}` | La dirección enviada | CA1 |
-| 3 | Iniciar sesión en Identity con el correo, la contraseña y `company_id` = `id` | Tokens | CA3, SC-002 |
+| 3 | Iniciar sesión en Identity con el correo y la contraseña | Tokens; el `company_id` del token de acceso es `id` | CA3, SC-002 |
 | 4 | Con el token, consultar los usuarios de la empresa | Un solo usuario, activo y `ADMIN` | SC-005 |
 | 5 | Repetir el alta sin cambios | 400 con errores en `rfc` y en `user.email` | HU1, HU2, SC-004 |
 | 6 | RFC nuevo, régimen `612` con un RFC de 12 caracteres, CURP y contraseña `abc` | 400 con errores en `tax_regime`, `curp` y `user.password`, juntos | FR-003, FR-004, FR-008 |

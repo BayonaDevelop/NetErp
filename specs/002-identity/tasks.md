@@ -286,6 +286,16 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 - [X] T086 Cambiar a `Guid` `User.Id`, los `UserId`, los DTO, las queries, los repositorios y la lectura de `sub`, y generar el valor en `CreateUserCommandHandler` (depende de T085)
 - [x] T087 Comprobar en `erp` que `UserId` es `uniqueidentifier` en `UserRoles`, `LoginAttempts` y `RefreshTokens` ([consulta](data-model.md#ajustes-a-la-base-real))
 
+## Phase 14: Inicio de sesión sin empresa (cambio del 2026-12-27)
+
+**Purpose**: `POST /login` pide solo correo y contraseña (FR-006); la empresa se obtiene del usuario y sigue en el token. Sustituye lo que dicen al respecto las tareas de la Phase 4 (US2). No cambia las tablas
+
+- [X] T088 Ajustar las pruebas de `Identity.Test` (`TestData`, `ApiTestBase`, `LoginTests`, `LoginLockoutTests`, `LocalizationTests`, `ServiceUnavailableTests`) y agregar la prueba de que la empresa sale del usuario y no de la petición. Deben fallar
+- [X] T089 Quitar la empresa de `LoginDTO`, `LoginValidator`, `LoginCommandHandler`, `LoginEndpoint` e `IUserRepository.FindByEmailAsync`; ajustar el mensaje `InvalidCredentials` en los dos idiomas (depende de T088)
+- [X] T090 Actualizar `contracts/identity-api.openapi.yaml`, `contracts/identity.bruno.json` y las referencias al inicio de sesión de `specs/003-company`
+- [X] T091 Ejecutar las pruebas de `Identity.Test`, `Company.Test` y `Gateway.Test` (depende de T089)
+- [ ] T092 Reconstruir el contenedor `identity-api` y comprobar CA04 a través del Gateway
+
 ---
 
 ## Dependencies & Execution Order

@@ -114,12 +114,12 @@ Como persona que da de alta su empresa, quiero que se cree mi usuario administra
 
 **Why this priority**: Sin un usuario, nadie puede entrar a la empresa creada.
 
-**Independent Test**: Dar de alta una empresa e iniciar sesión en Identity con el correo, la contraseña y el identificador de empresa recibido.
+**Independent Test**: Dar de alta una empresa e iniciar sesión en Identity con el correo y la contraseña.
 
 **Acceptance Scenarios**:
 
 1. **(CA3)** **Given** la empresa quedó guardada, **When** se crea el usuario mediante el alta de usuarios de la spec 002 y esta confirma la creación (201), **Then** el alta termina con éxito y se reciben los identificadores de la empresa, la dirección y el usuario.
-2. **Given** el alta terminó con éxito, **When** el usuario inicia sesión con su correo, su contraseña y el identificador de la empresa, **Then** recibe sus tokens.
+2. **Given** el alta terminó con éxito, **When** el usuario inicia sesión con su correo y su contraseña, **Then** recibe sus tokens, con el identificador de la empresa en el token de acceso.
 3. **Given** el alta terminó con éxito, **When** se consultan los usuarios de la empresa, **Then** aparece solo el usuario creado, activo y con el rol `ADMIN`.
 4. **Given** la petición incluye un rol, un identificador de empresa o un indicador de activo para el usuario, **When** se envía el alta, **Then** esos datos se ignoran: el usuario se crea activo, con el rol `ADMIN` y en la empresa nueva.
 5. **Given** la contraseña no cumple la política de la spec 002, **When** se envía el alta, **Then** se rechaza con los errores de validación del usuario, señalados dentro de su sección y junto con los de la empresa si los hay, y no se crea ninguna dirección, empresa ni usuario.

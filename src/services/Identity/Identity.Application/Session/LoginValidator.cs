@@ -13,6 +13,5 @@ public sealed class LoginValidator : AbstractValidator<LoginDTO>
     RuleFor(credentials => credentials.Password)
       .NotEmpty()
       .WithMessage(_ => localizer[IdentityMessages.PasswordRequired]);
-    RuleFor(credentials => credentials.CompanyId).MustBeCompanyId(localizer);
   }
 }

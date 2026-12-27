@@ -23,6 +23,10 @@
 - Q: ¿El correo es único por empresa o en toda la base? → A: En toda la base: un correo pertenece a un solo usuario, sin importar la empresa. `CompanyId` se mantiene en la tabla y en el API, pero no forma parte de la restricción única. Sustituye la respuesta del 2026-12-20.
 - Q: ¿Quién genera el identificador del usuario? → A: El API, al crear el usuario, como UUID; la base ya no lo genera. `[sec].[Users].[Id]` pasa de `int IDENTITY` a `uniqueidentifier`, y con él las columnas `UserId` que lo referencian. Los demás identificadores no cambian.
 
+### Session 2026-12-27
+
+- Q: ¿El inicio de sesión debe pedir la empresa? → A: No. Se inicia sesión solo con correo y contraseña: el correo es único en toda la base y basta para identificar al usuario. La empresa se obtiene del usuario y se sigue incluyendo en el token de acceso.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Los usuarios de esta API son personas o aplicaciones que necesitan llamar a endpoints restringidos de NetErp. En este documento, "HU1" a "HU7" equivalen a "User Story 1" a "User Story 7". La descripción original numeró dos historias como HU6; aquí la consulta de roles es HU7.
@@ -31,7 +35,7 @@ Términos usados:
 
 - **Token de acceso**: credencial de corta duración (por defecto 10 minutos) que se envía en cada llamada a un endpoint protegido.
 - **Token de renovación**: credencial de mayor duración que solo sirve para obtener un nuevo par de tokens (HU3).
-- **Cuenta**: la combinación de correo (que es el nombre de usuario) e identificador de empresa con la que se inicia sesión.
+- **Cuenta**: el correo (que es el nombre de usuario) con el que se inicia sesión.
 
 Reglas comunes a los endpoints protegidos (HU4–HU7):
 
@@ -62,7 +66,7 @@ Como usuario del API, quiero crear un usuario con correo (su nombre de usuario),
 
 ### User Story 2 - Iniciar sesión (Priority: P1)
 
-Como usuario del API, quiero iniciar sesión con mi correo, empresa y contraseña, para recibir un token de acceso con la duración configurada y un token de renovación.
+Como usuario del API, quiero iniciar sesión con mi correo y contraseña, para recibir un token de acceso con la duración configurada y un token de renovación.
 
 **Why this priority**: Es la puerta de entrada a todos los endpoints protegidos.
 
@@ -70,7 +74,7 @@ Como usuario del API, quiero iniciar sesión con mi correo, empresa y contraseñ
 
 **Acceptance Scenarios**:
 
-1. **(CA04)** **Given** existe el usuario activo "jperez@empresa.mx" en la empresa E, **When** inicia sesión con su contraseña correcta, **Then** recibe un token de acceso que vence a los `TokenTimeOut` minutos (10 si no se configura), un token de renovación y el tiempo de vigencia del token de acceso.
+1. **(CA04)** **Given** existe el usuario activo "jperez@empresa.mx" en la empresa E, **When** inicia sesión con su correo y su contraseña correcta, sin indicar la empresa, **Then** recibe un token de acceso que identifica a la empresa E y vence a los `TokenTimeOut` minutos (10 si no se configura), un token de renovación y el tiempo de vigencia del token de acceso.
 2. **Given** la contraseña es incorrecta, el usuario no existe o está inactivo, **When** se intenta iniciar sesión, **Then** se responde "no autorizado" con el mismo mensaje genérico en los tres casos, sin indicar cuál falló.
 3. **(CA05)** **Given** la cuenta tiene 3 intentos fallidos desde una IP en los últimos 10 minutos, **When** se intenta iniciar sesión otra vez desde esa IP, aun con la contraseña correcta, **Then** se rechaza indicando que la cuenta está bloqueada temporalmente, y no se entregan tokens.
 4. **Given** la cuenta quedó bloqueada, **When** pasan 10 minutos desde el tercer intento fallido, **Then** se puede iniciar sesión con la contraseña correcta.
@@ -179,7 +183,7 @@ Como usuario autenticado, quiero obtener la lista de roles, para elegir el rol a
 **Sesión y tokens**
 
 - Intentos sobre una cuenta que no existe: también se registran y también se bloquean tras 3 fallos desde una IP, para no revelar qué cuentas existen.
-- Correo inexistente bloqueado desde una IP: también se rechaza, desde esa IP, en otras empresas donde ese correo no existe, durante los mismos 10 minutos.
+- Inicio de sesión que incluye `company_id`, como en la versión anterior: el dato se ignora, aunque no corresponda a la empresa del usuario.
 - Petición sin dirección IP identificable: sus intentos se cuentan juntos, como si vinieran de la misma IP.
 - Bloqueo desde una IP: no impide iniciar sesión a la misma cuenta desde otra IP.
 - Inicio exitoso desde otra IP: no reinicia el conteo de fallos de la primera.
@@ -212,7 +216,7 @@ Como usuario autenticado, quiero obtener la lista de roles, para elegir el rol a
 
 **Sesión**
 
-- **FR-006**: El inicio de sesión MUST validar correo, empresa y contraseña, y entregar un token de acceso con formato JWT estándar, un token de renovación y la vigencia del token de acceso en segundos.
+- **FR-006**: El inicio de sesión MUST pedir y validar solo correo y contraseña, sin pedir la empresa, y entregar un token de acceso con formato JWT estándar, un token de renovación y la vigencia del token de acceso en segundos.
 - **FR-007**: La vigencia del token de acceso MUST leerse en minutos del parámetro de configuración `TokenTimeOut`, modificable por variable de entorno, con 10 minutos por defecto.
 - **FR-008**: Todo token de acceso vencido MUST rechazarse (ver FR-019).
 - **FR-009**: El token de acceso MUST identificar al usuario, su empresa y su rol, sin incluir la contraseña ni datos personales adicionales.
@@ -274,7 +278,7 @@ La estructura de las tablas está en el [Anexo A](#anexo-a-estructura-de-las-tab
 **Datos**
 
 - Las tablas del esquema `sec` existen en la base de `ConnectionStrings:Identity`. El responsable del proyecto aplica en la base real los ajustes de `[sec].[Users]` indicados en el Anexo A; las pruebas crean las tablas ya ajustadas.
-- Como `[sec].[LoginAttempts]` no guarda la empresa, el bloqueo de una cuenta existente se cuenta por usuario, y el de una cuenta inexistente, por correo; en ambos casos, junto con la dirección IP de origen.
+- El bloqueo de una cuenta existente se cuenta por usuario, y el de una cuenta inexistente, por correo; en ambos casos, junto con la dirección IP de origen.
 - Los roles se cargan directamente en la base; esta spec no incluye alta, edición ni borrado de roles.
 - No existe todavía un catálogo de empresas: cualquier número entero positivo se acepta como empresa.
 
@@ -282,7 +286,7 @@ La estructura de las tablas está en el [Anexo A](#anexo-a-estructura-de-las-tab
 
 - El token de renovación dura 7 días, fijo en esta versión.
 - La ventana de bloqueo (10 minutos) y el número de intentos (3) son fijos; solo `TokenTimeOut` es configurable.
-- El bloqueo se aplica por cuenta y dirección IP de origen: a una cuenta existente, por su usuario; a una inexistente, por el correo enviado. 3 fallos de una cuenta desde una IP bloquean esa cuenta solo desde esa IP; desde otra IP se puede seguir intentando. Como `[sec].[LoginAttempts]` no guarda la empresa, 3 fallos desde una IP con un correo que no existe bloquean ese correo, desde esa IP, en todas las empresas donde tampoco existe.
+- El bloqueo se aplica por cuenta y dirección IP de origen: a una cuenta existente, por su usuario; a una inexistente, por el correo enviado. 3 fallos de una cuenta desde una IP bloquean esa cuenta solo desde esa IP; desde otra IP se puede seguir intentando.
 - El alta pública y la consulta de cualquier empresa son decisiones aceptadas para esta versión (Clarifications 2026-12-20): cualquiera puede crear usuarios, con cualquier rol, en cualquier empresa. Restringirlas se propondrá en una spec futura.
 - El rechazo inmediato tras el cierre de sesión aplica a los endpoints protegidos de esta spec; los de otras specs lo adoptarán cuando se protejan.
 - La cuenta bloqueada recibe un mensaje distinto del de credenciales inválidas, que indica que debe esperar.

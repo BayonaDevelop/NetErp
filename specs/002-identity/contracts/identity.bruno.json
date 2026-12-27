@@ -37,7 +37,7 @@
             "params": [],
             "body": {
               "mode": "json",
-              "json": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"company_id\": {{company_id}}\n}",
+              "json": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
               "formUrlEncoded": [],
               "multipartForm": [],
               "file": []

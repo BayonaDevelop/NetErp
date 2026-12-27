@@ -13,7 +13,7 @@ public interface IUserRepository
 
   Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 
-  Task<User?> FindByEmailAsync(string email, long companyId, CancellationToken cancellationToken);
+  Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken);
 
   Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 

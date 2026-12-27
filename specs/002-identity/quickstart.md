@@ -65,7 +65,7 @@ Abre `https://localhost:8443/scalar` (o `/swagger`) y elige el documento **Ident
 | CA03 | Repetir CA01 con la empresa F | 400, correo repetido |
 | HU1 | `POST /users` con `company_id` 0, sin contraseña y `role_id` 9999 | 400 con un error por campo |
 | HU1 | `POST /users` con `company_id` "abc" | 400 de petición mal formada; no se guarda nada |
-| CA04 | `POST /login` con el usuario de CA01 | 200; `expires_in` 600; el `exp` del token, decodificado, es `iat` + 600 |
+| CA04 | `POST /login` con el correo y la contraseña de CA01, sin empresa | 200; el `company_id` del token, decodificado, es E; `expires_in` 600; el `exp` del token, decodificado, es `iat` + 600 |
 | CA05 | 3 `POST /login` con contraseña errónea y un 4.º con la correcta, todos desde el mismo equipo | 401, 401, 401 y 429 |
 | HU2 | Con la cuenta bloqueada, iniciar sesión con la contraseña correcta desde otro equipo (otra IP) | 200. Con Docker Desktop, el Gateway puede ver la misma IP interna para todos los equipos; en ese caso responde 429 y esta fila no se puede verificar en local (ver [R9](research.md#r9-dirección-ip-de-origen)) |
 | HU2 | Con la cuenta bloqueada, enviar al Gateway la contraseña correcta con el encabezado `X-Forwarded-For: 1.2.3.4` | 429: el Gateway descarta el encabezado enviado y cuenta la IP real de la conexión |

@@ -389,20 +389,16 @@ components:
           format: uuid
     Login:
       type: object
-      required: [email, password, company_id]
+      required: [email, password]
       properties:
         email:
           type: string
           format: email
         password:
           type: string
-        company_id:
-          type: integer
-          format: int64
       example:
         email: jperez@empresa.mx
         password: Secreta123
-        company_id: 1
     RefreshToken:
       type: object
       required: [refresh_token]
