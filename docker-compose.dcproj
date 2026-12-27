@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="docker-compose.yml" />
+    <None Include="docker-compose.limits.yml" />
     <None Include="New-EnvFile.ps1" />
   </ItemGroup>
 </Project>

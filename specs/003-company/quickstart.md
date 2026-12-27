@@ -37,6 +37,8 @@ foreach ($id in 'neterp-company', 'neterp-addresses', 'neterp-identity') {
 dotnet user-secrets set --id neterp-company 'ConnectionStrings:Company' '<cadena de localhost con la base erp, como en Addresses e Identity>'
 dotnet user-secrets set --id neterp-company 'ConnectionStrings:CompanyTest' '<cadena de la base de pruebas>'
 dotnet user-secrets set --id neterp-company 'AzureServiceBus:EmulatorSqlPassword' '<contraseña de sa en el SQL Server de localhost>'
+dotnet user-secrets set --id neterp-gateway 'GrafanaPassword' '<contraseña para el usuario admin de Grafana>'
+dotnet user-secrets set --id neterp-gateway 'TelemetryRetentionDays' '30'
 ```
 
 Rellena todos los valores antes de seguir: `New-EnvFile.ps1` se detiene si falta alguno.
@@ -60,6 +62,16 @@ docker compose up -d --build
 ```
 
 `https://localhost:8443/api/v1/company/health` debe responder 200. Las llamadas siguientes se hacen desde `https://localhost:8443/scalar`, documento `Company v1`.
+
+Los logs, las trazas y las métricas de los servicios se consultan en Grafana, `http://localhost:3000`, con el usuario `admin` y la contraseña del secret `GrafanaPassword`.
+
+Se conservan los días que indica el secret `TelemetryRetentionDays`. Para cambiarlos:
+
+```powershell
+dotnet user-secrets set --id neterp-gateway 'TelemetryRetentionDays' '<días>'
+.\New-EnvFile.ps1
+docker compose up -d
+```
 
 ## 6. Escenarios
 

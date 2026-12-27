@@ -1,6 +1,12 @@
 #Requires -Version 5.1
 
 # Genera el archivo .env de Docker Compose a partir de los secrets de usuario.
+# Fuera de desarrollo, activa además los límites de los logs de consola.
+param(
+  [ValidateSet('Development', 'Staging', 'Production')]
+  [string] $Environment = 'Development'
+)
+
 $ErrorActionPreference = 'Stop'
 
 function Get-UserSecret {
@@ -46,6 +52,16 @@ function ConvertTo-ContainerBus {
   return $ConnectionString -replace '(?i)(Endpoint\s*=\s*sb://)(?:127\.0\.0\.1|localhost)(?=[:/;]|$)', '${1}azure-service-bus'
 }
 
+# Loki, Tempo y Mimir reciben la conservación en horas, la unidad que aceptan los tres.
+function ConvertTo-Retention {
+  param([string] $Days)
+
+  if ($Days -notmatch '^[1-9][0-9]{0,3}$') {
+    throw "El secret 'TelemetryRetentionDays' debe ser un número entero de días, de 1 a 9999."
+  }
+  return "$([int] $Days * 24)h"
+}
+
 function ConvertTo-EnvLine {
   param([string] $Name, [string] $Value)
 
@@ -69,7 +85,15 @@ $lines = @(
   ConvertTo-EnvLine 'AZURE_SERVICE_BUS_SQL_SERVER' (Get-SqlServerName $companyConnection)
   ConvertTo-EnvLine 'AZURE_SERVICE_BUS_SQL_PASSWORD' (Get-UserSecret 'neterp-company' 'AzureServiceBus:EmulatorSqlPassword')
   ConvertTo-EnvLine 'GATEWAY_CERTIFICATE_PASSWORD' (Get-UserSecret 'neterp-gateway' 'KerstelPassword')
+  ConvertTo-EnvLine 'GRAFANA_ADMIN_PASSWORD' (Get-UserSecret 'neterp-gateway' 'GrafanaPassword')
+  ConvertTo-EnvLine 'TELEMETRY_RETENTION' (ConvertTo-Retention (Get-UserSecret 'neterp-gateway' 'TelemetryRetentionDays'))
 )
+
+$lines += ConvertTo-EnvLine 'NETERP_ENVIRONMENT' $Environment
+if ($Environment -ne 'Development') {
+  $lines += ConvertTo-EnvLine 'COMPOSE_PATH_SEPARATOR' ';'
+  $lines += ConvertTo-EnvLine 'COMPOSE_FILE' 'docker-compose.yml;docker-compose.limits.yml'
+}
 
 $path = Join-Path $PSScriptRoot '.env'
 [IO.File]::WriteAllLines($path, $lines, (New-Object Text.UTF8Encoding $false))

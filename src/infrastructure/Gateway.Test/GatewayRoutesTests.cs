@@ -1,9 +1,14 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Serilog.Extensions.Logging;
 
 namespace Gateway.Test;
 
@@ -125,6 +130,42 @@ public sealed class GatewayRoutesTests : GatewayTestBase
   {
     Assert.That(Factory.Services.GetService<TracerProvider>(), Is.Not.Null);
     Assert.That(Factory.Services.GetService<MeterProvider>(), Is.Not.Null);
+  }
+
+  [Test]
+  public void SendsItsLogsOnlyThroughSerilog()
+  {
+    Assert.That(
+      Factory.Services.GetServices<ILoggerProvider>(),
+      Has.Exactly(1).Items.And.All.TypeOf<SerilogLoggerProvider>());
+  }
+
+  [TestCase("Gateway")]
+  [TestCase("Microsoft.AspNetCore.Routing")]
+  [TestCase("Microsoft.EntityFrameworkCore.Database.Command")]
+  [TestCase("Yarp.ReverseProxy.Forwarder")]
+  public void LogsEveryLevelInDevelopment(string category)
+  {
+    using var development = Factory.WithWebHostBuilder(
+      builder => builder.UseEnvironment(Environments.Development));
+    var logger = development.Services.GetRequiredService<ILoggerFactory>().CreateLogger(category);
+
+    Assert.That(logger.IsEnabled(LogLevel.Trace), Is.True);
+  }
+
+  [Test]
+  public void RecordsEveryTraceInDevelopment()
+  {
+    using var development = Factory.WithWebHostBuilder(
+      builder => builder.UseEnvironment(Environments.Development));
+    development.Services.GetRequiredService<TracerProvider>();
+    var notSampledCaller = new ActivityContext(
+      ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.None, isRemote: true);
+    using var source = new ActivitySource("Wolverine");
+
+    using var activity = source.StartActivity("test", ActivityKind.Server, notSampledCaller);
+
+    Assert.That(activity?.Recorded, Is.True);
   }
 
   private static async Task<ReceivedRequest> ReadAsync(HttpResponseMessage response) =>
