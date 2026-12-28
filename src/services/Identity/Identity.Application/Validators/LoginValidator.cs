@@ -1,9 +1,9 @@
 using Commons.I18n;
 using FluentValidation;
+using Identity.Application.Dto.Requests;
 using Identity.Application.Resources;
-using Identity.Application.Users;
 
-namespace Identity.Application.Session;
+namespace Identity.Application.Validators;
 
 public sealed class LoginValidator : AbstractValidator<LoginDTO>
 {

@@ -1,4 +1,4 @@
-namespace Identity.Application.Session;
+namespace Identity.Application.Security;
 
 public static class LockoutPolicy
 {

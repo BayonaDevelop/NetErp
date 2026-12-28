@@ -4,6 +4,7 @@
     <Project Path="src/infrastructure/Commons/Commons.csproj" />
     <Project Path="src/infrastructure/Gateway/Gateway.csproj" />
     <Project Path="src/infrastructure/Gateway.Test/Gateway.Test.csproj" />
+    <Project Path="src/infrastructure/Saga/Saga.csproj" />
   </Folder>
   <Folder Name="/src/services/" />
   <Folder Name="/src/services/Addresses/">

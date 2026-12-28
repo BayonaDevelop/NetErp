@@ -1,9 +1,9 @@
-using Commons.Messaging;
-using Commons.Messaging.Contracts;
-using Commons.Messaging.Sagas;
 using Company.Application.Contracts;
 using Company.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
+using Saga.Contracts;
+using Saga.Messaging;
+using Saga.Orchestration;
 
 namespace Company.Test.Integration;
 

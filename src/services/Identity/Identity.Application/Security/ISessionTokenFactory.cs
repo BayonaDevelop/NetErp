@@ -1,4 +1,4 @@
-using Identity.Application.Session;
+using Identity.Application.Dto.Responses;
 using Identity.Domain.Entities;
 
 namespace Identity.Application.Security;

@@ -1,10 +1,11 @@
-using Addresses.Application.Catalogs.Exists;
+using Addresses.Application.Dto.Requests;
+using Addresses.Application.Queries;
 using Addresses.Application.Resources;
 using Commons.I18n;
 using Commons.Mediator;
 using FluentValidation;
 
-namespace Addresses.Application.AddressManagement.CreateAddress;
+namespace Addresses.Application.Validators;
 
 public sealed class AddressStreetValidator : AbstractValidator<AddressStreetDTO>
 {

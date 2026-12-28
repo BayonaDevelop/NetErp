@@ -1,9 +1,11 @@
-using Addresses.Application.Text;
+using Addresses.Application.Common;
+using Addresses.Application.Dto.Requests;
+using Addresses.Application.Dto.Responses;
 using Addresses.Domain.Entities;
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
 
-namespace Addresses.Application.AddressManagement.CreateAddress;
+namespace Addresses.Application.Commands;
 
 public sealed class CreateAddressCommandHandler(IAddressRepository repository)
   : ICommandHandler<CreateAddressCommand, CreateAddressResult>

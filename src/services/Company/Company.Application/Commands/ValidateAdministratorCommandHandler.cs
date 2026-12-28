@@ -1,16 +1,16 @@
 using System.Globalization;
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
-using Commons.Messaging;
-using Commons.Messaging.Contracts;
-using Commons.Messaging.Sagas;
 using Company.Application.Contracts;
-using Company.Application.Registration.Saga;
+using Company.Application.Saga;
+using Saga.Contracts;
+using Saga.Messaging;
+using Saga.Orchestration;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Commands;
 
 public sealed class ValidateAdministratorCommandHandler(
-  ISagaStore store, IMessageSender sender, SagaWaiter waiter, RegistrationContext registration,
+  ISagaStore<CompanyRegistrationSaga> store, IMessageSender sender, SagaWaiter<CompanyRegistrationSaga> waiter, RegistrationContext registration,
   RegistrationTimeouts timeouts, TimeProvider clock)
   : ICommandHandler<ValidateAdministratorCommand, IReadOnlyList<MessageErrorDTO>>
 {

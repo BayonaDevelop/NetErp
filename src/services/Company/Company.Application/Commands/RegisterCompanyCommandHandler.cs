@@ -1,15 +1,17 @@
 using Commons.Mediator;
-using Commons.Messaging.Sagas;
-using Company.Application.Registration.Saga;
+using Company.Application.Dto.Requests;
+using Company.Application.Dto.Responses;
+using Company.Application.Saga;
+using Saga.Orchestration;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Commands;
 
 /// <summary>
 /// Continúa la saga que abrió la validación y espera su resultado. Si algo falla, responde en cuanto la
 /// reversión queda registrada, sin esperar a que termine.
 /// </summary>
 public sealed class RegisterCompanyCommandHandler(
-  ISagaStore store, SagaWaiter waiter, RegistrationContext registration, RegistrationTimeouts timeouts,
+  ISagaStore<CompanyRegistrationSaga> store, SagaWaiter<CompanyRegistrationSaga> waiter, RegistrationContext registration, RegistrationTimeouts timeouts,
   TimeProvider clock) : ICommandHandler<RegisterCompanyCommand, CompanyRegisteredDTO>
 {
   public async Task<CompanyRegisteredDTO> HandleAsync(

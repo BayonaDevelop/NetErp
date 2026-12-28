@@ -4,7 +4,7 @@ using Addresses.Application.Resources;
 using Commons.I18n;
 using FluentValidation;
 
-namespace Addresses.Application.Catalogs;
+namespace Addresses.Application.Common;
 
 internal static class ParentIdentifier
 {

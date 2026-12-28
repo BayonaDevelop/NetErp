@@ -1,7 +1,8 @@
 using Commons.EndPoints;
 using Commons.Mediator;
+using Identity.Application.Dto.Responses;
+using Identity.Application.Queries;
 using Identity.Application.Resources;
-using Identity.Application.Roles;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Identity.Api.Endpoints;

@@ -1,10 +1,11 @@
-using Addresses.Application.AddressManagement.CreateAddress;
+using Addresses.Application.Commands;
 using Addresses.Application.Contracts;
+using Addresses.Application.Dto.Requests;
 using Commons.Mediator;
-using Commons.Messaging;
 using Microsoft.Extensions.Logging;
+using Saga.Messaging;
 
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.MessageHandlers;
 
 public sealed class RegisterAddressHandler(
   IMediator mediator, IMessageSender sender, ILogger<RegisterAddressHandler> logger)

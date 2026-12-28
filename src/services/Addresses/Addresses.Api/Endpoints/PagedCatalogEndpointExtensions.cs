@@ -1,4 +1,4 @@
-using Addresses.Application.Catalogs;
+using Addresses.Application.Queries;
 using Commons.EndPoints;
 using Commons.Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;

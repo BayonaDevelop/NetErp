@@ -1,6 +1,6 @@
 using Commons.Mediator;
 
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.Commands;
 
 /// <summary>
 /// Devuelve verdadero si había una dirección que borrar.

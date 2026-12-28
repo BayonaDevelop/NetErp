@@ -1,5 +1,5 @@
 using Commons.Mediator;
 
-namespace Identity.Application.Session;
+namespace Identity.Application.Commands;
 
 public sealed record LogoutCommand(Guid UserId) : ICommand<bool>;

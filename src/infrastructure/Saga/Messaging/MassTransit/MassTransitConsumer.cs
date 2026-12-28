@@ -1,7 +1,7 @@
-using Commons.Messaging.Contracts;
 using MassTransit;
+using Saga.Contracts;
 
-namespace Commons.Messaging.MassTransit;
+namespace Saga.Messaging.MassTransit;
 
 public sealed class MassTransitConsumer<TMessage>(MessageDispatcher dispatcher) : IConsumer<TMessage>
   where TMessage : class, ISagaMessage

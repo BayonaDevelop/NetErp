@@ -1,3 +1,3 @@
-namespace Addresses.Application.Catalogs.GetStates;
+namespace Addresses.Application.Dto.Responses;
 
 public sealed record StateDTO(long Id, string Name, string? CoatOfArms);

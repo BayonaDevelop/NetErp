@@ -36,6 +36,8 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
   - Cada Spec utilizará los siguientes proyectos:
     - **Domain:** Solo contiene la definición de las entidades y las interfaces para su manejo
     - **Application:** Tiene referencia al proyecto `Domain` y `Commons`, maneja la implementación de CQRS</br> mediante comandos y queries, se utilizará el Mediator definido en `Commons`
+      - También hace referencia a `Saga`, igual que `Infrastructure`, si la spec dirige una saga o participa en ella
+      - Sus clases se organizan por tipo de componente (ver las consideraciones para organizar el proyecto `Application`)
       - La cadena de conexión MUST ir en los secrets del proyecto, dentro de la sección `ConnectionStrings`,</br> en una propiedad con el nombre del spec (por ejemplo, `ConnectionStrings:Addresses`)
       - La propiedad se crea con un valor vacío; cada spec rellena el valor
       - En los mismos secrets MUST existir la propiedad `ConnectionStrings:[spec]Test` (por ejemplo, `ConnectionStrings:AddressesTest`),</br> con la cadena de la base de las pruebas automáticas, externa a Docker Compose (por ejemplo, `erp-test`)
@@ -47,12 +49,14 @@ Conjunto de microservicios backend para administrar un negocio de ventas y factu
     - El servicio `Identity` emite los tokens de acceso como JWT firmados con HS256; la clave va en el secret `TokenSigningKey`
     - La vigencia del token de acceso se lee en minutos del parámetro `TokenTimeOut` (10 por defecto, de 1 a 1440)
     - Contraseñas con `PasswordHasher<T>`; tokens de renovación guardados solo como SHA-256
-  - Mensajería (spec `003-company`):
+  - Mensajería (specs `003-company` y `004-saga`):
+    - La mensajería, el outbox y los mecanismos generales de las sagas van en el proyecto `Saga` (`src/infrastructure/Saga`)
     - Los servicios se comunican entre sí con mensajes de Azure Service Bus; las operaciones que abarcan varios usan una saga orquestada, con reversión completa si algo falla
     - Los contratos de mensajes propios de un spec MUST ir en su proyecto `Application`, en el directorio `Contracts` (espacio de nombres `[spec].Application.Contracts`, por ejemplo `Addresses.Application.Contracts`)
-      - `Commons.Messaging.Contracts` solo contiene los contratos de uso general: los que no dependen del negocio de ningún spec (por ejemplo `ISagaMessage`, `ILocalizedMessage`, `MessageOutcome` y `MessageErrorDTO`)
+      - `Saga.Contracts` solo contiene los contratos de uso general: los que no dependen del negocio de ningún spec (por ejemplo `ISagaMessage`, `ILocalizedMessage`, `MessageOutcome` y `MessageErrorDTO`)
       - Que otro servicio envíe o reciba un mensaje no lo convierte en uso general: ese servicio MUST tener su propia copia en su `Contracts`, sin hacer referencia al proyecto `Application` del otro
       - Todo mensaje MUST llevar `[MessageName("[spec]:[mensaje]")]` con el spec dueño (por ejemplo `Addresses:RegisterAddress`), igual en todas las copias; sin él, los servicios no se reconocen los mensajes
+      - MassTransit también escribe en cada mensaje el nombre de `ISagaMessage` y de `ILocalizedMessage`; por eso lo llevan fijo, con `[MessageUrn]`, y MUST NOT cambiarse
       - El proyecto `Test` del spec que copia contratos MUST comprobar que cada copia coincide con su original; solo para eso y para simular a los participantes puede hacer referencia al `Application` del otro spec
     - Los mensajes usan el sobre de MassTransit y una cola por mensaje, para que Wolverine y MassTransit se entiendan
     - El secret `Messaging:Provider` (`Wolverine` o `MassTransit`) elige la librería de cada servicio; la conexión va en `AzureServiceBus:ConnectionString`
@@ -65,7 +69,7 @@ Al aprobar un plan, actualiza esta sección.
 
 - Lo primero es crear una solución de Visual Studio 2026 con el nombre `NetErp`
 - Crear los directorios `config`, `src`, `src/infrastructure` y `src/services`
-- `src/infrastructure` contiene los proyectos compartidos: `Commons`, `Gateway` y `Gateway.Test`
+- `src/infrastructure` contiene los proyectos compartidos: `Commons`, `Saga`, `Gateway` y `Gateway.Test`
 - `Gateway` en sus secrets dene contener una propiedad llamada "KerstelPassword" con el valor generado aleatoriamente y almacenado en una cadena base64
 - El proyecto `docker-compose` MUST ir en la raíz del repositorio, junto a la solución
 - A continuación se creará el proyecto `Commons` dentro del directorio `src/infrastructure`
@@ -107,7 +111,7 @@ Al aprobar un plan, actualiza esta sección.
 
 ## Convenciones
 
-- Flujo Spec Kit: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
+- Flujo Spec Kit: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
 - Todos los proyectos MUST registrarse en la solución
 - `OpenApi` solo generará el archivo json en cada proyecto `Api`
 - `Gateway` Utilizara `Swagger UI` y `Scalar` para exponer los json generados en los proyectos `Api` ya que se manejara distribuido
@@ -118,7 +122,7 @@ Al aprobar un plan, actualiza esta sección.
 - Al inicializar una colección Utilizar: Collection expressions
 - Al unir cadenas de texto no utilizar concatenación, en su lugaar usar interpolación
 - Hacer que todos los proyectos ignoren los códigos CRR0030 y CRR0035 de CodeRush
-- Hacer que todos los proyectos `Test` y `Commons` ignoren el código CRR0038 de CodeRush
+- Hacer que todos los proyectos `Test`, `Commons` y `Saga` ignoren el código CRR0038 de CodeRush
 - En todos los proyectos de `Test` mitigar el código CRR0054 de CodeRush (método asíncrono llamado sin esperar su tarea) con `await` obligatorio:
   - Toda prueba o método auxiliar que llame a un método asíncrono MUST ser `async Task` (o `async Task<T>`) y esperar la llamada con `await`; varias tareas simultáneas se esperan con `await Task.WhenAll(...)`
   - MUST NOT descartarse la tarea (`_ = MetodoAsync()`), usarse `async void`, `.Result`, `.Wait()` ni `GetAwaiter().GetResult()`
@@ -244,14 +248,49 @@ Al aprobar un plan, actualiza esta sección.
     - `RegistrationOfI18n`: registra el soporte multilenguaje en el proyecto Api llamando a `I18n.AddMultiLanguageSupport`.
     - `RegistrationOfHealthChecks`: registra las comprobaciones de salud de la aplicación y de la base de datos, y el endpoint `health` de cada `Api`.
     - `RegistrationOfOpenApi`: registra OpenAPI de forma compartida. Solo genera el documento JSON de cada servicio, sin interfaz;</br> el Gateway lo publica en `/openapi/<spec>/v1.json` y lo muestra con Swagger UI y Scalar.
-  - **Messaging:** directorio con la mensajería que usan todas las specs; cada `Api` la registra con `RegistrationOfMessaging`:
-    - `Contracts`: solo los contratos de uso general; los propios de cada spec van en `[spec].Application/Contracts`.
-    - `Sagas`: `SagaInstance` (estado de quien orquesta) y `SagaOperation` (lo que hizo cada participante).
-    - `MessageResult<TValue>`: convierte el resultado de una operación, o su excepción, en la respuesta a un mensaje.
-    - `IMessageHandler<TMessage>`, `IMessageSender` (envío inmediato) e `IMessageOutbox` (envío junto con el `DbContext`); ninguna spec usa Wolverine ni MassTransit directamente.
   - **Observability:** directorio con la telemetría de OpenTelemetry que usan todas las specs; cada `Api` y el `Gateway` la registran con `ObservabilityExtensions`:
     - `ObservabilitySettings`: clase sellada con la configuración; la constante `SectionName = "Observability"`, la propiedad `OtlpEndpoint` (por defecto `"http://localhost:4317"`) y la propiedad `ServiceVersion` (por defecto `"1.0.0"`).
     - `ObservabilityExtensions`: clase estática que registra OpenTelemetry y `Serilog` usando `ObservabilitySettings`; los logs van al mismo `OtlpEndpoint` que las trazas y las métricas.
+- Consideraciones para el proyecto `Saga`:
+  - Contiene toda la mensajería, el outbox y los mecanismos generales de las sagas; ninguna spec usa Wolverine ni MassTransit directamente
+  - Hace referencia a `Commons`; `Commons`, `Gateway` y los proyectos `Domain` MUST NOT hacer referencia a `Saga` ni a las librerías de mensajería
+  - Solo lo usan `Application` e `Infrastructure` de las specs que dirigen una saga o participan en ella
+  - MUST NOT tener pruebas propias ni conocer el negocio de ninguna spec; se comprueba con las pruebas de los proyectos que hacen referencia a él
+  - Como `Saga` también es el nombre de un directorio de `Application` e `Infrastructure`, MUST usarse con `using` al inicio del archivo, nunca escribiendo `Saga.X` dentro del código
+  - Tendrá los siguientes directorios:
+    - **Contracts:** solo los contratos de uso general; los propios de cada spec van en `[spec].Application/Contracts`
+    - **Messaging:** envío y recepción de mensajes, con sus implementaciones en `MassTransit` y `Wolverine`:
+      - `IMessageHandler<TMessage>`, `IMessageSender` (envío inmediato) e `IMessageOutbox` (envío junto con el `DbContext`)
+      - `MessageResult<TValue>`: convierte el resultado de una operación, o su excepción, en la respuesta a un mensaje
+    - **Orchestration:** lo que usa quien dirige una saga; la spec aporta los pasos, los datos y los plazos:
+      - `SagaInstance` (estado guardado), `ISaga<TSaga>` y `SagaBase<TData>`, de las que parte cada saga
+      - `SagaStore<TSaga, TContext>`: guarda en una transacción la saga, los datos de la spec y los mensajes
+      - `SagaWaiter<TSaga>` (espera el resultado), `SagaRecovery<TSaga>` (reintenta las vencidas) y `SagaFailure` (clasifica los fallos)
+    - **Participation:** lo que usa quien participa en una saga: `SagaOperation` (lo que hizo) e `ISagaOperationStore`
+    - **AppServices:** registro de servicios en cada `Api`:
+      - `RegistrationOfMessageHandlers`: registra los manejadores de mensajes del proyecto Application de la spec
+      - `RegistrationOfMessaging` para quien participa y `RegistrationOfOrchestratorMessaging` para quien dirige
+      - `RegistrationOfSaga<TSaga, TStore>`: registra una saga que dirige la spec
+    - **Resources:** textos traducibles de la mensajería
+- Consideraciones para organizar el proyecto `Application`, en todas las specs actuales y futuras:
+  - Las clases se organizan por tipo de componente; los directorios y espacios de nombres MUST NOT llevar el nombre de una funcionalidad (por ejemplo `Registration` o `Users`), tampoco como subdivisión (`Commands.Registration`)
+  - La lista es cerrada; cada clase MUST ir en uno de estos espacios de nombres:
+
+| Espacio de nombres | Contenido |
+| :--- | :--- |
+| `Dto.Requests` | DTO con datos de entrada, también los de uso interno |
+| `Dto.Responses` | DTO con un resultado, también los de uso interno, y toda clase cuyo nombre termine en `Result` |
+| `Validators` | Validadores y las reglas que solo usan ellos |
+| `Commands` | Cada `Command` con su `Handler` |
+| `Queries` | Cada `Query` con su `Handler` |
+| `Contracts` | Mensajes entre servicios y los DTO que forman parte de ellos (única excepción a `Dto`) |
+| `MessageHandlers` | Manejadores de los mensajes recibidos de otros servicios |
+| `Saga` | Pasos, datos y plazos de las sagas que dirige la spec |
+| `Security` | Tokens, contraseñas y bloqueo de cuentas |
+| `Resources` | Textos traducibles |
+| `Common` | Utilidades y clases de apoyo; solo si ninguno de los anteriores corresponde |
+
+  - Si dos clases del mismo espacio de nombres coinciden en el nombre, se renombra una
 - **TDD:** primero la prueba que falla, luego el mínimo código que la pasa, luego refactorizar.
 - **CQRS:** la lógica de Application se expresa como commands y queries del Mediator de Commons; no se usa MediatR.
 - **DTO's:** Toda clase que defina un DTO MUST tener el sufijo `DTO`

@@ -1,7 +1,7 @@
 using Commons.Mediator;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Roles;
+namespace Identity.Application.Queries;
 
 public sealed class FindRoleIdQueryHandler(IRoleRepository repository) : IQueryHandler<FindRoleIdQuery, int?>
 {

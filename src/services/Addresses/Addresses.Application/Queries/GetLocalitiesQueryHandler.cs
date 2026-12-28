@@ -1,7 +1,9 @@
+using Addresses.Application.Common;
+using Addresses.Application.Dto.Responses;
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
 
-namespace Addresses.Application.Catalogs.GetLocalities;
+namespace Addresses.Application.Queries;
 
 public sealed class GetLocalitiesQueryHandler(ICatalogRepository repository)
   : IQueryHandler<GetLocalitiesQuery, PagedResult<CatalogItemDTO>>

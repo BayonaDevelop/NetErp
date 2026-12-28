@@ -1,5 +1,5 @@
 using System.Reflection;
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 using AddressesContracts = Addresses.Application.Contracts;
 using CompanyContracts = Company.Application.Contracts;
 using IdentityContracts = Identity.Application.Contracts;

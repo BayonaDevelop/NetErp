@@ -1,7 +1,7 @@
-using Commons.Messaging.Contracts;
 using MassTransit;
+using Saga.Contracts;
 
-namespace Commons.Messaging.MassTransit;
+namespace Saga.Messaging.MassTransit;
 
 /// <summary>
 /// Usa <see cref="IBus"/>, que no pasa por el outbox.

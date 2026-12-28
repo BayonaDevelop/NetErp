@@ -1,4 +1,4 @@
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.Common;
 
 internal static class AddressRegistration
 {

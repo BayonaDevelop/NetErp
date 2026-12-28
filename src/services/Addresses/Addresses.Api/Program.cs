@@ -7,6 +7,7 @@ using Commons.AppServices;
 using Commons.EndPoints;
 using Commons.ExceptionHandlers;
 using Commons.Observability;
+using Saga.AppServices;
 
 const string SpecName = "Addresses";
 
@@ -23,6 +24,7 @@ builder.Services
   .RegistrationOfI18n(AddressesMessages.Resources)
   .RegistrationOfOpenApi(SpecName)
   .RegistrationOfApplicationServices(typeof(AddressesMessages).Assembly)
+  .RegistrationOfMessageHandlers(typeof(AddressesMessages).Assembly)
   .RegistrationOfInfrastructureServices<AddressesDbContext>(
     builder.Configuration, typeof(AddressesDbContext).Assembly, SpecName)
   .RegistrationOfHealthChecks<AddressesDbContext>()

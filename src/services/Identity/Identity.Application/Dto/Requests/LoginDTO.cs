@@ -1,4 +1,4 @@
-namespace Identity.Application.Session;
+namespace Identity.Application.Dto.Requests;
 
 public sealed record LoginDTO
 {

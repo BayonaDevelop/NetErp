@@ -3,9 +3,10 @@ using System.Numerics;
 using Commons.EndPoints;
 using Commons.I18n;
 using FluentValidation;
+using Identity.Application.Queries;
 using Identity.Application.Resources;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Validators;
 
 public sealed class GetCompanyUsersQueryValidator : AbstractValidator<GetCompanyUsersQuery>
 {

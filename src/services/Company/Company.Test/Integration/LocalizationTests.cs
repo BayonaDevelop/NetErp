@@ -4,9 +4,9 @@ using System.Net;
 using System.Reflection;
 using System.Resources;
 using Commons.I18n;
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
 using Company.Application.Resources;
+using Saga.Contracts;
 
 namespace Company.Test.Integration;
 

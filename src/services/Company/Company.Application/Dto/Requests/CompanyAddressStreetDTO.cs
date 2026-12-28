@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Company.Application.Contracts;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Dto.Requests;
 
 public sealed record CompanyAddressStreetDTO
 {

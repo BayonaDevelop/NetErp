@@ -1,9 +1,11 @@
-using Commons.Messaging;
 using Company.Application.Contracts;
+using Company.Application.Saga;
+using Saga.Messaging;
+using Saga.Orchestration;
 
-namespace Company.Application.Registration.Saga;
+namespace Company.Application.MessageHandlers;
 
-public sealed class UserRegisteredHandler(ISagaStore store, TimeProvider clock) : IMessageHandler<UserRegistered>
+public sealed class UserRegisteredHandler(ISagaStore<CompanyRegistrationSaga> store, TimeProvider clock) : IMessageHandler<UserRegistered>
 {
   public async Task HandleAsync(UserRegistered message, CancellationToken cancellationToken)
   {

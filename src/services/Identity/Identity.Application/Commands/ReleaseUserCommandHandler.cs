@@ -1,8 +1,9 @@
 using Commons.Mediator;
-using Commons.Messaging.Sagas;
+using Identity.Application.Common;
 using Identity.Domain.Repositories;
+using Saga.Participation;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.Commands;
 
 /// <summary>
 /// Borra el usuario que creó una saga. Si todavía no lo creó, deja constancia para rechazar el alta que llegue después.

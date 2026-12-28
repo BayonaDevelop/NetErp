@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Identity.Application\Identity.Application.csproj" />
     <ProjectReference Include="..\..\..\infrastructure\Commons\Commons.csproj" />
+    <ProjectReference Include="..\..\..\infrastructure\Saga\Saga.csproj" />
   </ItemGroup>
 
 </Project>

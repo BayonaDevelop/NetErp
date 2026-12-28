@@ -1,8 +1,8 @@
-namespace Company.Application.Registration.Saga;
+namespace Saga.Orchestration;
 
 public enum SagaSaveResult
 {
   Saved,
   Conflict,
-  DuplicateCompany
+  DuplicateKey
 }

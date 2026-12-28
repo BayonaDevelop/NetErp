@@ -5,10 +5,11 @@ using Commons.EndPoints;
 using Commons.ExceptionHandlers;
 using Commons.Observability;
 using Company.Application.Contracts;
-using Company.Application.Registration;
 using Company.Application.Resources;
+using Company.Application.Saga;
 using Company.Infrastructure.Persistence;
 using Company.Infrastructure.Saga;
+using Saga.AppServices;
 
 const string SpecName = "Company";
 var userValidationTimeToLive = TimeSpan.FromSeconds(30);
@@ -26,6 +27,7 @@ builder.Services
   .RegistrationOfI18n(CompanyMessages.Resources)
   .RegistrationOfOpenApi(SpecName)
   .RegistrationOfApplicationServices(typeof(CompanyMessages).Assembly)
+  .RegistrationOfMessageHandlers(typeof(CompanyMessages).Assembly)
   .RegistrationOfInfrastructureServices<CompanyDbContext>(
     builder.Configuration, typeof(CompanyDbContext).Assembly, SpecName)
   .RegistrationOfHealthChecks<CompanyDbContext>()
@@ -41,7 +43,7 @@ builder.Services
     .SendsThroughOutbox<RegisterUser>()
     .SendsThroughOutbox<ReleaseUser>()
     .SendsThroughOutbox<ReleaseAddress>())
-  .AddHostedService<SagaRecoveryService>();
+  .RegistrationOfSaga<CompanyRegistrationSaga, CompanyRegistrationStore>();
 
 var app = builder.Build();
 

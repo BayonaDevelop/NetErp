@@ -1,7 +1,8 @@
 using Commons.Mediator;
+using Identity.Application.Dto.Responses;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Roles;
+namespace Identity.Application.Queries;
 
 public sealed class GetRolesQueryHandler(IRoleRepository repository) : IQueryHandler<GetRolesQuery, IReadOnlyList<RoleDTO>>
 {

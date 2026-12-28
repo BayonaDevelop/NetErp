@@ -1,8 +1,8 @@
 using System.Globalization;
-using Commons.I18n;
 using Microsoft.Extensions.Configuration;
+using Saga.Resources;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 public sealed record MessagingSettings(
   MessagingProvider Provider, string QueuePrefix, AzureServiceBusSettings ServiceBus)
@@ -15,13 +15,13 @@ public sealed record MessagingSettings(
     var providerName = configuration[ProviderKey];
     if (!Enum.GetNames<MessagingProvider>().Contains(providerName, StringComparer.Ordinal))
     {
-      throw new InvalidOperationException(GetMessage(CommonMessages.MessagingProviderInvalid));
+      throw new InvalidOperationException(GetMessage(SagaMessages.MessagingProviderInvalid));
     }
 
     var serviceBus = configuration.GetSection(AzureServiceBusSettings.SectionName).Get<AzureServiceBusSettings>();
     if (string.IsNullOrWhiteSpace(serviceBus?.ConnectionString))
     {
-      throw new InvalidOperationException(GetMessage(CommonMessages.ServiceBusConnectionStringMissing));
+      throw new InvalidOperationException(GetMessage(SagaMessages.ServiceBusConnectionStringMissing));
     }
 
     return new MessagingSettings(
@@ -29,5 +29,5 @@ public sealed record MessagingSettings(
   }
 
   private static string GetMessage(string key) =>
-    CommonMessages.Resources.GetString(key, CultureInfo.CurrentUICulture)!;
+    SagaMessages.Resources.GetString(key, CultureInfo.CurrentUICulture)!;
 }

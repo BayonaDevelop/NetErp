@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using Addresses.Application.Text;
+using Addresses.Application.Common;
 
-namespace Addresses.Application.AddressManagement.CreateAddress;
+namespace Addresses.Application.Dto.Requests;
 
 public sealed record AddressStreetDTO
 {

@@ -1,9 +1,10 @@
-using Commons.Messaging.Sagas;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Saga.Orchestration;
+using Saga.Participation;
 using Wolverine.EntityFrameworkCore;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 public static class MessagingModelExtensions
 {

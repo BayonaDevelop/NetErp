@@ -1,10 +1,11 @@
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
-using Commons.Messaging.Sagas;
+using Identity.Application.Common;
 using Identity.Domain.Entities;
 using Identity.Domain.Repositories;
+using Saga.Participation;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.Commands;
 
 /// <summary>
 /// Crea el usuario de una saga una sola vez: si el mensaje se repite, devuelve el usuario ya creado.

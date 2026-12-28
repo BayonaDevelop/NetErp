@@ -1,9 +1,11 @@
-using Commons.Messaging;
 using Company.Application.Contracts;
+using Company.Application.Saga;
+using Saga.Messaging;
+using Saga.Orchestration;
 
-namespace Company.Application.Registration.Saga;
+namespace Company.Application.MessageHandlers;
 
-public sealed class AddressReleasedHandler(ISagaStore store, TimeProvider clock) : IMessageHandler<AddressReleased>
+public sealed class AddressReleasedHandler(ISagaStore<CompanyRegistrationSaga> store, TimeProvider clock) : IMessageHandler<AddressReleased>
 {
   public async Task HandleAsync(AddressReleased message, CancellationToken cancellationToken)
   {

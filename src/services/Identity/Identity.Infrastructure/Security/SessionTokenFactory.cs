@@ -1,5 +1,5 @@
+using Identity.Application.Dto.Responses;
 using Identity.Application.Security;
-using Identity.Application.Session;
 using Identity.Domain.Entities;
 
 namespace Identity.Infrastructure.Security;

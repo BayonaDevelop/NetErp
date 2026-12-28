@@ -1,9 +1,10 @@
 using System.Globalization;
+using Addresses.Application.Common;
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
-using Commons.Messaging.Sagas;
+using Saga.Participation;
 
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.Commands;
 
 /// <summary>
 /// Borra la dirección que creó una saga, si ninguna otra la usa. Si todavía no la creó, deja constancia para

@@ -1,5 +1,5 @@
-using Addresses.Application.Catalogs;
-using Addresses.Application.Catalogs.GetSettlements;
+using Addresses.Application.Dto.Responses;
+using Addresses.Application.Queries;
 using Addresses.Application.Resources;
 using Commons.EndPoints;
 

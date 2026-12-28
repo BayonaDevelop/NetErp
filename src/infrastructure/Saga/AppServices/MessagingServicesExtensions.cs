@@ -1,13 +1,13 @@
-using Commons.Messaging;
-using Commons.Messaging.MassTransit;
-using Commons.Messaging.Sagas;
-using Commons.Messaging.Wolverine;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Saga.Messaging;
+using Saga.Messaging.MassTransit;
+using Saga.Messaging.Wolverine;
+using Saga.Participation;
 
-namespace Commons.AppServices;
+namespace Saga.AppServices;
 
 public static class MessagingServicesExtensions
 {

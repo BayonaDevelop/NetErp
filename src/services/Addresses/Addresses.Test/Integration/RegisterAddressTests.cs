@@ -1,5 +1,5 @@
 using Addresses.Application.Contracts;
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
 namespace Addresses.Test.Integration;
 

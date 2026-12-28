@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Saga.Messaging;
 
-namespace Commons.Messaging.Sagas;
+namespace Saga.Orchestration;
 
 public sealed class SagaInstanceConfiguration : IEntityTypeConfiguration<SagaInstance>
 {

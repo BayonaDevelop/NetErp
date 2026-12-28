@@ -1,6 +1,6 @@
 using MassTransit;
 
-namespace Commons.Messaging.Contracts;
+namespace Saga.Contracts;
 
 /// <summary>
 /// Da a un mensaje un nombre fijo, <c>[spec]:[mensaje]</c>, para que las copias de cada servicio se reconozcan

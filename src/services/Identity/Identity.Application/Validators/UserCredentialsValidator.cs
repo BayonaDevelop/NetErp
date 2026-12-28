@@ -1,9 +1,9 @@
 using Commons.I18n;
 using Commons.Mediator;
 using FluentValidation;
-using Identity.Application.Users;
+using Identity.Application.Dto.Requests;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.Validators;
 
 public sealed class UserCredentialsValidator : AbstractValidator<UserCredentialsDTO>
 {

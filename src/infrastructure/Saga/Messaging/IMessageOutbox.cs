@@ -1,6 +1,6 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 /// <summary>
 /// Guarda los mensajes en la misma transacción que los cambios del DbContext: se envían solo si se confirma.

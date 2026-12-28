@@ -1,4 +1,4 @@
-using Identity.Application.Session;
+using Identity.Application.Security;
 
 namespace Identity.Test.Unit;
 

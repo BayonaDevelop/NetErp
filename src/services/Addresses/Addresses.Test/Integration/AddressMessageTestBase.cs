@@ -1,7 +1,7 @@
 using Addresses.Application.Contracts;
-using Commons.Messaging;
-using Commons.Messaging.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using Saga.Contracts;
+using Saga.Messaging;
 
 namespace Addresses.Test.Integration;
 

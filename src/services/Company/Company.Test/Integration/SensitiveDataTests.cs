@@ -1,11 +1,11 @@
 using System.Net;
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
-using Company.Application.Registration.Saga;
+using Company.Application.Saga;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Saga.Contracts;
 
 namespace Company.Test.Integration;
 

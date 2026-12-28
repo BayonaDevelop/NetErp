@@ -1,4 +1,4 @@
-namespace Identity.Application.Registration;
+namespace Identity.Application.Dto.Requests;
 
 public sealed record UserCredentialsDTO
 {

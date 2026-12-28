@@ -2,7 +2,7 @@ using Commons.I18n;
 using FluentValidation;
 using Identity.Application.Resources;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Validators;
 
 public static class PasswordRules
 {

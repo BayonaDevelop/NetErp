@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Dto.Requests;
 
 public sealed record CompanyUserDTO
 {

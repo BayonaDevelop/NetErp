@@ -1,11 +1,11 @@
-using Commons.Messaging;
-using Company.Application.Registration.Saga;
-using Company.Infrastructure.Saga;
+using Company.Application.Saga;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Saga.Messaging;
+using Saga.Orchestration;
 using Wolverine;
 
 namespace Company.Test.Integration;
@@ -70,7 +70,8 @@ public sealed class CompanyApiFactory(string? connectionString, string? provider
         services.Replace(ServiceDescriptor.Scoped<IMessageOutbox, FakeMessageOutbox>());
       }
 
-      services.Remove(services.Single(service => service.ImplementationType == typeof(SagaRecoveryService)));
+      services.Remove(services.Single(service =>
+        service.ImplementationType == typeof(SagaRecoveryService<CompanyRegistrationSaga>)));
       services.AddSingleton<TimeProvider>(Clock);
       services.AddSingleton<FakeBus>();
       services.Replace(ServiceDescriptor.Scoped<IMessageSender, FakeMessageSender>());

@@ -1,14 +1,14 @@
-using Commons.Messaging.Sagas;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Company.Application.Registration.Saga;
+namespace Saga.Orchestration;
 
 /// <summary>
 /// Atiende las sagas cuyo plazo se cumplió. Cada una usa su propio ámbito: el fallo de una no afecta a las demás.
 /// </summary>
-public sealed class SagaRecovery(
-  ISagaStore store, IServiceScopeFactory scopes, TimeProvider clock, ILogger<SagaRecovery> logger)
+public sealed class SagaRecovery<TSaga>(
+  ISagaStore<TSaga> store, IServiceScopeFactory scopes, TimeProvider clock, ILogger<SagaRecovery<TSaga>> logger)
+  where TSaga : class, ISaga<TSaga>
 {
   public async Task RunAsync(CancellationToken cancellationToken)
   {
@@ -31,7 +31,7 @@ public sealed class SagaRecovery(
     var scope = scopes.CreateAsyncScope();
     await using (scope.ConfigureAwait(false))
     {
-      var scopedStore = scope.ServiceProvider.GetRequiredService<ISagaStore>();
+      var scopedStore = scope.ServiceProvider.GetRequiredService<ISagaStore<TSaga>>();
       var saga = await scopedStore.FindAsync(id, cancellationToken).ConfigureAwait(false);
       if (saga is null || !saga.Retry(now))
       {
@@ -39,18 +39,10 @@ public sealed class SagaRecovery(
       }
 
       await scopedStore.SaveAsync(saga, cancellationToken).ConfigureAwait(false);
-      AlertIfStuck(saga);
-    }
-  }
-
-  private void AlertIfStuck(CompanyRegistrationSaga saga)
-  {
-    if (string.Compare(saga.Status, SagaStatus.Compensating, StringComparison.Ordinal) == 0
-      && saga.Instance.Attempts >= CompanyRegistrationSaga.AlertAttempts)
-    {
-      logger.LogError(
-        "Saga {SagaId} still has a pending release after {Attempts} attempts. Company {CompanyId}, address {AddressId}, user {UserId}",
-        saga.Id, saga.Instance.Attempts, saga.Data.CompanyId, saga.Data.AddressId, saga.Data.UserId);
+      if (saga.IsReleaseStuck)
+      {
+        saga.LogPendingRelease(logger);
+      }
     }
   }
 }

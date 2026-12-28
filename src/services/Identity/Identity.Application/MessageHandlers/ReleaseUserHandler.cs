@@ -1,8 +1,9 @@
 using Commons.Mediator;
-using Commons.Messaging;
+using Identity.Application.Commands;
 using Identity.Application.Contracts;
+using Saga.Messaging;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.MessageHandlers;
 
 /// <summary>
 /// Si falla no responde: quien orquesta la saga vuelve a enviar el mensaje.

@@ -1,9 +1,10 @@
 using Commons.Mediator;
-using Commons.Messaging;
+using Identity.Application.Commands;
 using Identity.Application.Contracts;
 using Microsoft.Extensions.Logging;
+using Saga.Messaging;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.MessageHandlers;
 
 public sealed class RegisterUserHandler(
   IMediator mediator, IMessageSender sender, ILogger<RegisterUserHandler> logger) : IMessageHandler<RegisterUser>

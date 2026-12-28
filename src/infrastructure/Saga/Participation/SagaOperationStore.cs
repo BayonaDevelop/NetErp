@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Commons.Messaging.Sagas;
+namespace Saga.Participation;
 
 public sealed class SagaOperationStore<TContext>(TContext context, TimeProvider clock) : ISagaOperationStore
   where TContext : DbContext

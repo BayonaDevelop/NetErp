@@ -1,7 +1,7 @@
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
+using Identity.Application.Queries;
 using Identity.Application.Security;
-using Identity.Application.Session;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;

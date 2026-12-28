@@ -1,6 +1,6 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 /// <summary>
 /// Declara los mensajes que atiende y los que envía un servicio.

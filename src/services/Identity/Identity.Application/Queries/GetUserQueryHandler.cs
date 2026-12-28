@@ -1,9 +1,10 @@
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
+using Identity.Application.Dto.Responses;
 using Identity.Application.Resources;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Queries;
 
 public sealed class GetUserQueryHandler(IUserRepository repository) : IQueryHandler<GetUserQuery, UserDTO>
 {

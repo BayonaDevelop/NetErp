@@ -3,7 +3,7 @@ using System.Text.Json.Serialization.Metadata;
 using MassTransit;
 using Wolverine.Runtime.Interop.MassTransit;
 
-namespace Commons.Messaging.Wolverine;
+namespace Saga.Messaging.Wolverine;
 
 /// <summary>
 /// Wolverine nombra los mensajes por su espacio de nombres; MassTransit solo los reconoce por el nombre fijo.

@@ -1,6 +1,6 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
-namespace Commons.Messaging.Wolverine;
+namespace Saga.Messaging.Wolverine;
 
 public sealed class WolverineHandler<TMessage>(MessageDispatcher dispatcher) where TMessage : class, ISagaMessage
 {

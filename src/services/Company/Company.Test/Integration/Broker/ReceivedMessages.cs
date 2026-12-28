@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
 namespace Company.Test.Integration.Broker;
 

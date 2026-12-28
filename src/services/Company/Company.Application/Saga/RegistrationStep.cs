@@ -1,4 +1,4 @@
-namespace Company.Application.Registration.Saga;
+namespace Company.Application.Saga;
 
 public static class RegistrationStep
 {

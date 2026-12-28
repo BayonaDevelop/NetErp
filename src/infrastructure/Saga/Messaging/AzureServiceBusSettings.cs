@@ -1,4 +1,4 @@
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 public sealed class AzureServiceBusSettings
 {

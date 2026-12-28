@@ -1,6 +1,6 @@
 using Addresses.Domain.Entities;
-using Commons.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Saga.Messaging;
 
 namespace Addresses.Infrastructure.Persistence;
 

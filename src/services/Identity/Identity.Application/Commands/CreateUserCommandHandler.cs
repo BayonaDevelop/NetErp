@@ -1,9 +1,10 @@
 using Commons.Mediator;
+using Identity.Application.Dto.Responses;
 using Identity.Application.Security;
 using Identity.Domain.Entities;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Commands;
 
 public sealed class CreateUserCommandHandler(IUserRepository repository, IPasswordHashService passwords)
   : ICommandHandler<CreateUserCommand, UserIdDTO>

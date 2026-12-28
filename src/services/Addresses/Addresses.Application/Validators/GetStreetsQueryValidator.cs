@@ -1,9 +1,12 @@
+using Addresses.Application.Common;
+using Addresses.Application.Dto.Responses;
+using Addresses.Application.Queries;
 using Addresses.Application.Resources;
 using Commons.EndPoints;
 using Commons.I18n;
 using FluentValidation;
 
-namespace Addresses.Application.Catalogs.GetStreets;
+namespace Addresses.Application.Validators;
 
 public sealed class GetStreetsQueryValidator : PagedCatalogQueryValidator<GetStreetsQuery, CatalogItemDTO>
 {

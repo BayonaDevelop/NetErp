@@ -1,10 +1,13 @@
 using System.Text.RegularExpressions;
 using Commons.I18n;
 using Commons.Mediator;
+using Company.Application.Commands;
+using Company.Application.Dto.Requests;
+using Company.Application.Queries;
 using Company.Application.Resources;
 using FluentValidation;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Validators;
 
 public sealed partial class RegisterCompanyValidator : AbstractValidator<RegisterCompanyDTO>
 {

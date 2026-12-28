@@ -1,9 +1,9 @@
 using System.Net;
-using Commons.Messaging.Sagas;
 using Company.Application.Contracts;
-using Company.Application.Registration.Saga;
+using Company.Application.Saga;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Saga.Orchestration;
 
 namespace Company.Test.Integration;
 
@@ -78,8 +78,8 @@ public sealed class SagaRecoveryTests : ApiTestBase
     var scope = Factory.Services.CreateAsyncScope();
     await using (scope.ConfigureAwait(false))
     {
-      var recovery = ActivatorUtilities.CreateInstance<SagaRecovery>(
-        scope.ServiceProvider, loggers.CreateLogger<SagaRecovery>());
+      var recovery = ActivatorUtilities.CreateInstance<SagaRecovery<CompanyRegistrationSaga>>(
+        scope.ServiceProvider, loggers.CreateLogger<SagaRecovery<CompanyRegistrationSaga>>());
       await recovery.RunAsync(CancellationToken.None).ConfigureAwait(false);
     }
 

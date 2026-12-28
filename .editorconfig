@@ -18,5 +18,5 @@ dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.CRR0030.severity = none
 dotnet_diagnostic.CRR0035.severity = none
 
-[**/{*.Test,Commons}/**.cs]
+[**/{*.Test,Commons,Saga}/**.cs]
 dotnet_diagnostic.CRR0038.severity = none

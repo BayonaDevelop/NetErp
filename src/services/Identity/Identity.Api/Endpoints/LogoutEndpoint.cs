@@ -2,8 +2,8 @@ using System.Security.Claims;
 using Commons.EndPoints;
 using Commons.Mediator;
 using Identity.Api.Authentication;
+using Identity.Application.Commands;
 using Identity.Application.Resources;
-using Identity.Application.Session;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Identity.Api.Endpoints;

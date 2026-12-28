@@ -1,7 +1,7 @@
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
 
-namespace Addresses.Application.Catalogs.Exists;
+namespace Addresses.Application.Queries;
 
 public sealed class LocalityExistsQueryHandler(ICatalogRepository repository)
   : IQueryHandler<LocalityExistsQuery, bool>

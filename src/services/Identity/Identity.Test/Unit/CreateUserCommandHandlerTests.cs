@@ -1,4 +1,5 @@
-using Identity.Application.Users;
+using Identity.Application.Commands;
+using Identity.Application.Dto.Requests;
 using Identity.Infrastructure.Security;
 
 namespace Identity.Test.Unit;

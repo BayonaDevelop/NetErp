@@ -1,7 +1,9 @@
+using Addresses.Application.Common;
+using Addresses.Application.Dto.Responses;
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
 
-namespace Addresses.Application.Catalogs.GetMunicipalities;
+namespace Addresses.Application.Queries;
 
 public sealed class GetMunicipalitiesQueryHandler(ICatalogRepository repository)
   : IQueryHandler<GetMunicipalitiesQuery, PagedResult<CatalogItemDTO>>

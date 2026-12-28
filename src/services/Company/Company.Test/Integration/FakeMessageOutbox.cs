@@ -1,6 +1,6 @@
-using Commons.Messaging;
-using Commons.Messaging.Contracts;
 using Company.Infrastructure.Persistence;
+using Saga.Contracts;
+using Saga.Messaging;
 
 namespace Company.Test.Integration;
 

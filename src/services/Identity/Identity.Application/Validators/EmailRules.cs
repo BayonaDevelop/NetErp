@@ -1,9 +1,10 @@
 using Commons.I18n;
 using Commons.Mediator;
 using FluentValidation;
+using Identity.Application.Queries;
 using Identity.Application.Resources;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Validators;
 
 public static class EmailRules
 {

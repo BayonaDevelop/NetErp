@@ -1,8 +1,8 @@
-using Commons.Messaging.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Saga.Contracts;
 
-namespace Commons.Messaging.MassTransit;
+namespace Saga.Messaging.MassTransit;
 
 public sealed class MassTransitOutbox<TContext>(
   TContext dbContext, ISendEndpointProvider endpoints, MessagingSettings settings) : IMessageOutbox

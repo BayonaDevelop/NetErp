@@ -1,8 +1,9 @@
-using Addresses.Application.Text;
+using Addresses.Application.Common;
+using Addresses.Application.Dto.Responses;
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
 
-namespace Addresses.Application.Catalogs.GetSettlementTypes;
+namespace Addresses.Application.Queries;
 
 public sealed class GetSettlementTypesQueryHandler(ICatalogRepository repository)
   : IQueryHandler<GetSettlementTypesQuery, IReadOnlyList<CatalogItemDTO>>

@@ -1,13 +1,14 @@
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
-using Commons.Messaging;
 using FluentValidation;
 using Identity.Application.Contracts;
-using Identity.Application.Roles;
+using Identity.Application.Dto.Requests;
+using Identity.Application.Queries;
 using Identity.Application.Security;
 using Microsoft.Extensions.Logging;
+using Saga.Messaging;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.MessageHandlers;
 
 /// <summary>
 /// Valida un usuario nuevo sin guardarlo. El mensaje lleva la contraseña: nunca lanza excepciones, para que no

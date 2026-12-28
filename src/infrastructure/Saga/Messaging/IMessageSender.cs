@@ -1,6 +1,6 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 /// <summary>
 /// Envía en el momento, sin guardar el mensaje. Si el bus no lo acepta, lanza la excepción.

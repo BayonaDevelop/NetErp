@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Commons.Messaging.Contracts;
+namespace Saga.Contracts;
 
 [JsonConverter(typeof(JsonStringEnumConverter<MessageOutcome>))]
 public enum MessageOutcome

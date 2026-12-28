@@ -1,9 +1,9 @@
 using Commons.ExceptionHandlers;
-using Commons.Messaging.Contracts;
 using FluentValidation;
 using FluentValidation.Results;
+using Saga.Contracts;
 
-namespace Company.Application.Registration.Saga;
+namespace Saga.Orchestration;
 
 public sealed record SagaFailure(SagaFailureReason Reason, IReadOnlyList<MessageErrorDTO> Errors)
 {
@@ -29,7 +29,7 @@ public sealed record SagaFailure(SagaFailureReason Reason, IReadOnlyList<Message
     SagaFailureReason.Rejected =>
       new ValidationException(Errors.Select(error => new ValidationFailure(error.Field, error.Message))),
     SagaFailureReason.Unavailable =>
-      new ServiceUnavailableException(new TimeoutException("A participant of the registration is unavailable.")),
-    _ => new InconsistentDataException("A participant of the registration failed.")
+      new ServiceUnavailableException(new TimeoutException("A participant of the saga is unavailable.")),
+    _ => new InconsistentDataException("A participant of the saga failed.")
   };
 }

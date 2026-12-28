@@ -1,8 +1,9 @@
 using Commons.Mediator;
-using Identity.Application.Roles;
+using Identity.Application.Dto.Responses;
+using Identity.Application.Validators;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Queries;
 
 public sealed class GetCompanyUsersQueryHandler(IUserRepository repository)
   : IQueryHandler<GetCompanyUsersQuery, CompanyUsersPageDTO>

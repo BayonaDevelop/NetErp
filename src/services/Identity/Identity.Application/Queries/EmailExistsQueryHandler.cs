@@ -1,7 +1,7 @@
 using Commons.Mediator;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Queries;
 
 public sealed class EmailExistsQueryHandler(IUserRepository repository) : IQueryHandler<EmailExistsQuery, bool>
 {

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using Company.Application.Text;
+using Company.Application.Common;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Dto.Requests;
 
 public sealed record RegisterCompanyDTO
 {

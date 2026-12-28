@@ -1,6 +1,9 @@
-using Commons.Messaging.Contracts;
-using Company.Application.Registration;
+using Company.Application.Dto.Requests;
+using Company.Application.Dto.Responses;
+using Company.Application.Queries;
+using Company.Application.Validators;
 using FluentValidation.Results;
+using Saga.Contracts;
 
 namespace Company.Test.Unit;
 

@@ -1,5 +1,6 @@
 using System.ComponentModel;
-using Addresses.Application.AddressManagement.GetAddressById;
+using Addresses.Application.Dto.Responses;
+using Addresses.Application.Queries;
 using Addresses.Application.Resources;
 using Commons.EndPoints;
 using Commons.Mediator;

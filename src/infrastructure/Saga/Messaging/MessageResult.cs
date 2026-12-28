@@ -1,9 +1,9 @@
 using Commons.ExceptionHandlers;
-using Commons.Messaging.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
+using Saga.Contracts;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 /// <summary>
 /// Resultado de atender un mensaje: el valor obtenido o el motivo por el que no se obtuvo.

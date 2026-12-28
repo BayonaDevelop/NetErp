@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 public static class QueueNames
 {

@@ -1,7 +1,7 @@
 using Commons.Mediator;
 using Company.Domain.Repositories;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Queries;
 
 public sealed class CompanyExistsQueryHandler(ICompanyRepository repository) : IQueryHandler<CompanyExistsQuery, bool>
 {

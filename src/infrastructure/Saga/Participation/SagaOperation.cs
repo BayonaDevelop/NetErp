@@ -1,4 +1,4 @@
-namespace Commons.Messaging.Sagas;
+namespace Saga.Participation;
 
 public partial class SagaOperation
 {

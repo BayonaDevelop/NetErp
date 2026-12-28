@@ -1,14 +1,13 @@
-using Company.Application.Registration.Saga;
 using Microsoft.Extensions.DependencyInjection;
+using Saga.Orchestration;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Saga;
 
 public static class RegistrationServicesExtensions
 {
   public static IServiceCollection AddCompanyRegistration(this IServiceCollection services) =>
     services
       .AddSingleton(new RegistrationTimeouts())
-      .AddScoped<RegistrationContext>()
-      .AddScoped<SagaWaiter>()
-      .AddScoped<SagaRecovery>();
+      .AddSingleton<SagaTimeouts>(provider => provider.GetRequiredService<RegistrationTimeouts>())
+      .AddScoped<RegistrationContext>();
 }

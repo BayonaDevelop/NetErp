@@ -1,4 +1,4 @@
-namespace Commons.Messaging.Sagas;
+namespace Saga.Participation;
 
 /// <summary>
 /// Lo que hizo un participante por cada saga, para reconocer mensajes repetidos o fuera de orden.

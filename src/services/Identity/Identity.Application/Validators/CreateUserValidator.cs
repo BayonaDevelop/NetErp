@@ -1,10 +1,11 @@
 using Commons.I18n;
 using Commons.Mediator;
 using FluentValidation;
+using Identity.Application.Dto.Requests;
+using Identity.Application.Queries;
 using Identity.Application.Resources;
-using Identity.Application.Roles;
 
-namespace Identity.Application.Users;
+namespace Identity.Application.Validators;
 
 public sealed class CreateUserValidator : AbstractValidator<CreateUserDTO>
 {

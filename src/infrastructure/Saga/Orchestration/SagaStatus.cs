@@ -1,4 +1,4 @@
-namespace Commons.Messaging.Sagas;
+namespace Saga.Orchestration;
 
 public static class SagaStatus
 {

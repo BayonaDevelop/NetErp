@@ -1,6 +1,6 @@
-using Addresses.Application.AddressManagement.CreateAddress;
+using Addresses.Application.Dto.Requests;
 using Commons.Mediator;
 
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.Commands;
 
 public sealed record RegisterAddressCommand(Guid SagaId, CreateAddressDTO Address) : ICommand<long>;

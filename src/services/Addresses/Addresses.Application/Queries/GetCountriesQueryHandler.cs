@@ -1,7 +1,8 @@
+using Addresses.Application.Dto.Responses;
 using Addresses.Domain.Repositories;
 using Commons.Mediator;
 
-namespace Addresses.Application.Catalogs.GetCountries;
+namespace Addresses.Application.Queries;
 
 public sealed class GetCountriesQueryHandler(ICatalogRepository repository)
   : IQueryHandler<GetCountriesQuery, PagedResult<CountryDTO>>

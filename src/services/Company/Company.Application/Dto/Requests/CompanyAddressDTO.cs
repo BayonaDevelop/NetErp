@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Company.Application.Contracts;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Dto.Requests;
 
 /// <summary>
 /// Los datos del alta de direcciones de la spec 001, que es quien los valida.

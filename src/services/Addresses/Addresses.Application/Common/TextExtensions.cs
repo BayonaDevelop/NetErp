@@ -1,4 +1,4 @@
-namespace Addresses.Application.Text;
+namespace Addresses.Application.Common;
 
 internal static class TextExtensions
 {

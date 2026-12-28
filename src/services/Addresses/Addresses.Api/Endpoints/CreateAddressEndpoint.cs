@@ -1,4 +1,6 @@
-using Addresses.Application.AddressManagement.CreateAddress;
+using Addresses.Application.Commands;
+using Addresses.Application.Dto.Requests;
+using Addresses.Application.Dto.Responses;
 using Addresses.Application.Resources;
 using Commons.EndPoints;
 using Commons.Mediator;

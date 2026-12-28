@@ -1,10 +1,11 @@
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
+using Identity.Application.Dto.Responses;
 using Identity.Application.Resources;
 using Identity.Application.Security;
 using Identity.Domain.Repositories;
 
-namespace Identity.Application.Session;
+namespace Identity.Application.Commands;
 
 public sealed class RefreshTokenCommandHandler(
   IRefreshTokenRepository repository,

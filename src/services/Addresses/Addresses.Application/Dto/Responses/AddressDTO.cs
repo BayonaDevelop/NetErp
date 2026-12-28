@@ -1,4 +1,4 @@
-namespace Addresses.Application.AddressManagement.GetAddressById;
+namespace Addresses.Application.Dto.Responses;
 
 public sealed record AddressDTO
 {

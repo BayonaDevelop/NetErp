@@ -11,6 +11,7 @@ using Identity.Application.Resources;
 using Identity.Application.Security;
 using Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.HttpOverrides;
+using Saga.AppServices;
 
 const string SpecName = "Identity";
 
@@ -41,6 +42,7 @@ builder.Services
   .RegistrationOfI18n(IdentityMessages.Resources)
   .RegistrationOfOpenApi(SpecName)
   .RegistrationOfApplicationServices(typeof(IdentityMessages).Assembly)
+  .RegistrationOfMessageHandlers(typeof(IdentityMessages).Assembly)
   .RegistrationOfInfrastructureServices<IdentityDbContext>(
     builder.Configuration, typeof(IdentityDbContext).Assembly, SpecName)
   .RegistrationOfHealthChecks<IdentityDbContext>()

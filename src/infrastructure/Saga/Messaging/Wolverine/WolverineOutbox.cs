@@ -1,8 +1,8 @@
-using Commons.Messaging.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Saga.Contracts;
 using Wolverine.EntityFrameworkCore;
 
-namespace Commons.Messaging.Wolverine;
+namespace Saga.Messaging.Wolverine;
 
 public sealed class WolverineOutbox<TContext>(IDbContextOutbox<TContext> outbox) : IMessageOutbox
   where TContext : DbContext

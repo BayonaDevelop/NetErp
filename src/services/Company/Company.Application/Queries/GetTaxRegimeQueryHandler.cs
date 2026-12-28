@@ -1,7 +1,8 @@
 using Commons.Mediator;
+using Company.Application.Dto.Responses;
 using Company.Domain.Repositories;
 
-namespace Company.Application.Registration;
+namespace Company.Application.Queries;
 
 public sealed class GetTaxRegimeQueryHandler(ITaxRegimeRepository repository)
   : IQueryHandler<GetTaxRegimeQuery, TaxRegimeDTO?>

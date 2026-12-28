@@ -1,8 +1,9 @@
+using Addresses.Application.Commands;
 using Addresses.Application.Contracts;
 using Commons.Mediator;
-using Commons.Messaging;
+using Saga.Messaging;
 
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.MessageHandlers;
 
 /// <summary>
 /// Si falla no responde: quien orquesta la saga vuelve a enviar el mensaje.

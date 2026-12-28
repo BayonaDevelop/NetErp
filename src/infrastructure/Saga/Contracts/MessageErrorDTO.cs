@@ -1,3 +1,3 @@
-namespace Commons.Messaging.Contracts;
+namespace Saga.Contracts;
 
 public sealed record MessageErrorDTO(string Field, string Message);

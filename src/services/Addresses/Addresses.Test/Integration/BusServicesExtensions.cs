@@ -5,7 +5,7 @@ namespace Addresses.Test.Integration;
 
 internal static class BusServicesExtensions
 {
-  private static readonly string[] BusNamespaces = ["MassTransit", "Wolverine", "JasperFx", "Commons.Messaging"];
+  private static readonly string[] BusNamespaces = ["MassTransit", "Wolverine", "JasperFx", "Saga.Messaging"];
 
   /// <summary>
   /// Quita los servicios que conectan con el bus al arrancar; el resto del registro queda igual.

@@ -1,6 +1,6 @@
 using Commons.Mediator;
 
-namespace Identity.Application.Registration;
+namespace Identity.Application.Commands;
 
 /// <summary>
 /// Devuelve verdadero si había un usuario que borrar.

@@ -1,6 +1,6 @@
 using Company.Application.Contracts;
 
-namespace Company.Application.Registration.Saga;
+namespace Company.Application.Saga;
 
 public sealed record CompanyRegistrationData
 {

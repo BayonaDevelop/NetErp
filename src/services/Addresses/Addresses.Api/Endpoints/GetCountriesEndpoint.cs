@@ -1,4 +1,5 @@
-using Addresses.Application.Catalogs.GetCountries;
+using Addresses.Application.Dto.Responses;
+using Addresses.Application.Queries;
 using Addresses.Application.Resources;
 using Commons.EndPoints;
 

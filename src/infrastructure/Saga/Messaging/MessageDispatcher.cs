@@ -1,8 +1,8 @@
 using System.Globalization;
-using Commons.Messaging.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using Saga.Contracts;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 /// <summary>
 /// Atiende un mensaje en su propio ámbito de servicios y con el idioma de la petición que lo originó.

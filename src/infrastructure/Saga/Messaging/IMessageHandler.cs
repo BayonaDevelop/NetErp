@@ -1,6 +1,6 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
-namespace Commons.Messaging;
+namespace Saga.Messaging;
 
 public interface IMessageHandler<in TMessage> where TMessage : class, ISagaMessage
 {

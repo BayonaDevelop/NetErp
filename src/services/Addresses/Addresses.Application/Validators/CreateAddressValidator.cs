@@ -1,8 +1,9 @@
+using Addresses.Application.Dto.Requests;
 using Addresses.Application.Resources;
 using Commons.I18n;
 using FluentValidation;
 
-namespace Addresses.Application.AddressManagement.CreateAddress;
+namespace Addresses.Application.Validators;
 
 public sealed class CreateAddressValidator : AbstractValidator<CreateAddressDTO>
 {

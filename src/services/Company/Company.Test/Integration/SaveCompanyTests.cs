@@ -1,6 +1,6 @@
 using System.Net;
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
+using Saga.Contracts;
 
 namespace Company.Test.Integration;
 

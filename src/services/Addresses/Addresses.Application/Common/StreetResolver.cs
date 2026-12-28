@@ -1,7 +1,8 @@
+using Addresses.Application.Dto.Requests;
 using Addresses.Domain.Entities;
 using Addresses.Domain.Repositories;
 
-namespace Addresses.Application.AddressManagement.CreateAddress;
+namespace Addresses.Application.Common;
 
 /// <summary>
 /// Busca las calles de una petición y prepara las que no existen, sin repetir las que ya preparó.

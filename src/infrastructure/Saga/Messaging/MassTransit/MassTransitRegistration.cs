@@ -4,7 +4,7 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Commons.Messaging.MassTransit;
+namespace Saga.Messaging.MassTransit;
 
 internal static class MassTransitRegistration
 {

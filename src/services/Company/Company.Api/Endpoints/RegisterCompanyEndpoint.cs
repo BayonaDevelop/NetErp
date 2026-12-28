@@ -1,6 +1,8 @@
 using Commons.EndPoints;
 using Commons.Mediator;
-using Company.Application.Registration;
+using Company.Application.Commands;
+using Company.Application.Dto.Requests;
+using Company.Application.Dto.Responses;
 using Company.Application.Resources;
 using Microsoft.AspNetCore.Http.HttpResults;
 

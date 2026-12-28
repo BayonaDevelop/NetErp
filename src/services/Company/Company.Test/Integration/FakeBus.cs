@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using Commons.Messaging;
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
+using Saga.Contracts;
+using Saga.Messaging;
 
 namespace Company.Test.Integration;
 

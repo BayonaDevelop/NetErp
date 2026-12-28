@@ -1,11 +1,12 @@
 using System.Globalization;
-using Addresses.Application.AddressManagement.CreateAddress;
+using Addresses.Application.Common;
+using Addresses.Application.Dto.Requests;
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
-using Commons.Messaging.Sagas;
 using FluentValidation;
+using Saga.Participation;
 
-namespace Addresses.Application.AddressManagement.Registration;
+namespace Addresses.Application.Commands;
 
 /// <summary>
 /// Registra la dirección de una saga una sola vez: si el mensaje se repite, devuelve la misma dirección.

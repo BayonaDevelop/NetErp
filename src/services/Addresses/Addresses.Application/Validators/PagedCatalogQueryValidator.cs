@@ -1,7 +1,8 @@
+using Addresses.Application.Queries;
 using Commons.EndPoints;
 using FluentValidation;
 
-namespace Addresses.Application.Catalogs;
+namespace Addresses.Application.Validators;
 
 public abstract class PagedCatalogQueryValidator<TQuery, TItem> : AbstractValidator<TQuery>
   where TQuery : PagedCatalogQuery<TItem>

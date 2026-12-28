@@ -1,3 +1,3 @@
-namespace Addresses.Application.AddressManagement.CreateAddress;
+namespace Addresses.Application.Dto.Responses;
 
 public sealed record AddressIdDTO(long Id);

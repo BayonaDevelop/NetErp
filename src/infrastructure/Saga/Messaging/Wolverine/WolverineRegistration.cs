@@ -7,7 +7,7 @@ using Wolverine.AzureServiceBus;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.SqlServer;
 
-namespace Commons.Messaging.Wolverine;
+namespace Saga.Messaging.Wolverine;
 
 internal static class WolverineRegistration
 {

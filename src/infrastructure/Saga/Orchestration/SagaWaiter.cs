@@ -1,16 +1,17 @@
 using Commons.ExceptionHandlers;
 
-namespace Company.Application.Registration.Saga;
+namespace Saga.Orchestration;
 
 /// <summary>
 /// Espera a que la saga avance. El límite cuenta desde que empezó la petición, no desde cada espera.
 /// </summary>
-public sealed class SagaWaiter(ISagaStore store, RegistrationTimeouts timeouts)
+public sealed class SagaWaiter<TSaga>(ISagaStore<TSaga> store, SagaTimeouts timeouts)
+  where TSaga : class, ISaga<TSaga>
 {
   private readonly long _startedAt = TimeProvider.System.GetTimestamp();
 
-  public async Task<CompanyRegistrationSaga> WaitAsync(
-    Guid sagaId, Func<CompanyRegistrationSaga, bool> isReady, TimeSpan limit, CancellationToken cancellationToken)
+  public async Task<TSaga> WaitAsync(
+    Guid sagaId, Func<TSaga, bool> isReady, TimeSpan limit, CancellationToken cancellationToken)
   {
     var waitStartedAt = TimeProvider.System.GetTimestamp();
     while (true)

@@ -1,7 +1,8 @@
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
-using Company.Application.Registration.Saga;
+using Company.Application.Saga;
 using Microsoft.Extensions.DependencyInjection;
+using Saga.Contracts;
+using Saga.Orchestration;
 
 namespace Company.Test.Integration;
 
@@ -16,7 +17,7 @@ internal static class SagaStarter
     var scope = services.CreateAsyncScope();
     await using (scope.ConfigureAwait(false))
     {
-      var store = scope.ServiceProvider.GetRequiredService<ISagaStore>();
+      var store = scope.ServiceProvider.GetRequiredService<ISagaStore<CompanyRegistrationSaga>>();
       var saga = CompanyRegistrationSaga.Begin("es-MX", TestData.Email, now);
       saga.UserValidated(
         new UserValidated(saga.Id, MessageOutcome.Succeeded, [], FakeBus.PasswordHash, FakeBus.AdministratorRoleId),

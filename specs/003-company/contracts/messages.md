@@ -2,7 +2,7 @@
 
 **Plan**: [plan.md](../plan.md) | **Decisiones**: [R4](../research.md#r4-interoperabilidad-entre-wolverine-y-masstransit), [R7](../research.md#r7-contraseña-y-datos-personales), [R8](../research.md#r8-mensajes-repetidos-y-fuera-de-orden)
 
-Cada mensaje pertenece al participante que lo atiende o lo responde, en `Addresses.Application.Contracts` o `Identity.Application.Contracts`. Company tiene su propia copia de todos en `Company.Application.Contracts`. En `Commons.Messaging.Contracts` solo están los tipos de uso general: `ISagaMessage`, `ILocalizedMessage`, `MessageOutcome`, `MessageErrorDTO` y `MessageNameAttribute`.
+Cada mensaje pertenece al participante que lo atiende o lo responde, en `Addresses.Application.Contracts` o `Identity.Application.Contracts`. Company tiene su propia copia de todos en `Company.Application.Contracts`. En `Saga.Contracts` solo están los tipos de uso general: `ISagaMessage`, `ILocalizedMessage`, `MessageOutcome`, `MessageErrorDTO` y `MessageNameAttribute`. Dentro de los mensajes, `ISagaMessage` e `ILocalizedMessage` conservan su nombre anterior, `urn:message:Commons.Messaging.Contracts:<Tipo>` ([spec 004](../../004-saga/contracts/saga-module.md)).
 
 Sobre de MassTransit (`application/vnd.masstransit+json`), con las dos librerías. Identificador del mensaje: `urn:message:<Spec dueño>:<Tipo>`, por ejemplo `urn:message:Addresses:RegisterAddress`. Lo fija `MessageName`, no el espacio de nombres, para que las copias se reconozcan. `ContractCopiesTests` comprueba que cada copia coincide con su original.
 

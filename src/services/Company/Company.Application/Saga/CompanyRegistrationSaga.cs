@@ -1,17 +1,18 @@
-using System.Text.Json;
-using Commons.Messaging.Contracts;
-using Commons.Messaging.Sagas;
 using Company.Application.Contracts;
+using Microsoft.Extensions.Logging;
+using Saga.Contracts;
+using Saga.Orchestration;
 using CompanyEntity = Company.Domain.Entities.Company;
 
-namespace Company.Application.Registration.Saga;
+namespace Company.Application.Saga;
 
 /// <summary>
 /// Pasos del alta de una empresa. Cada transición cambia el estado y deja preparados los mensajes y el cambio
-/// en la empresa, que <see cref="ISagaStore"/> guarda juntos. Una transición devuelve falso si no corresponde
+/// en la empresa, que <see cref="ISagaStore{TSaga}"/> guarda juntos. Una transición devuelve falso si no corresponde
 /// al paso actual: el mensaje es repetido o llegó tarde y se descarta.
 /// </summary>
 public sealed class CompanyRegistrationSaga(SagaInstance instance)
+  : SagaBase<CompanyRegistrationData>(instance), ISaga<CompanyRegistrationSaga>
 {
   public const string SagaType = "company.registration";
   public const int AlertAttempts = 5;
@@ -24,28 +25,19 @@ public sealed class CompanyRegistrationSaga(SagaInstance instance)
   private const string AddressSection = "Address";
   private const string UserSection = "User";
 
-  private readonly List<ISagaMessage> _messages = [];
-
-  public SagaInstance Instance { get; } = instance;
-
-  public Guid Id => Instance.Id;
-
-  public string Step => Instance.Step;
-
-  public string Status => Instance.Status;
-
-  public CompanyRegistrationData Data { get; private set; } =
-    Deserialize<CompanyRegistrationData>(instance.Data) ?? new CompanyRegistrationData();
-
-  public SagaFailure? Failure { get; private set; } = Deserialize<SagaFailure>(instance.Failure);
-
-  public IReadOnlyList<ISagaMessage> Messages => _messages;
-
   public CompanyEntity? CompanyToSave { get; private set; }
 
   public long? CompanyToDelete { get; private set; }
 
   public bool IsUserValidated => Data.PasswordHash is not null;
+
+  public bool IsReleaseStuck =>
+    string.Compare(Status, SagaStatus.Compensating, StringComparison.Ordinal) == 0
+    && Instance.Attempts >= AlertAttempts;
+
+  static string ISaga<CompanyRegistrationSaga>.SagaType => SagaType;
+
+  public static CompanyRegistrationSaga Restore(SagaInstance instance) => new(instance);
 
   public static CompanyRegistrationSaga Begin(string language, string? email, DateTime now)
   {
@@ -204,6 +196,11 @@ public sealed class CompanyRegistrationSaga(SagaInstance instance)
     return true;
   }
 
+  public void LogPendingRelease(ILogger logger) =>
+    logger.LogError(
+      "Saga {SagaId} still has a pending release after {Attempts} attempts. Company {CompanyId}, address {AddressId}, user {UserId}",
+      Id, Instance.Attempts, Data.CompanyId, Data.AddressId, Data.UserId);
+
   private bool Released(CompanyRegistrationData data, DateTime now)
   {
     if (!IsIn(RegistrationStep.Releasing) || data == Data)
@@ -245,56 +242,30 @@ public sealed class CompanyRegistrationSaga(SagaInstance instance)
     switch (Step)
     {
       case RegistrationStep.RegisteringAddress:
-        _messages.Add(new RegisterAddress(Id, Instance.Language, Data.Address!));
+        AddMessage(new RegisterAddress(Id, Instance.Language, Data.Address!));
         break;
       case RegistrationStep.RegisteringUser:
-        _messages.Add(new RegisterUser(
+        AddMessage(new RegisterUser(
           Id, Instance.Language, Data.CompanyId!.Value, Data.Email!, Data.PasswordHash!, Data.RoleId!.Value));
         break;
       case RegistrationStep.Releasing:
         if (!Data.IsUserReleased)
         {
-          _messages.Add(new ReleaseUser(Id, Instance.Language, Data.CompanyId));
+          AddMessage(new ReleaseUser(Id, Instance.Language, Data.CompanyId));
         }
 
         if (!Data.IsAddressReleased)
         {
-          _messages.Add(new ReleaseAddress(Id, Instance.Language));
+          AddMessage(new ReleaseAddress(Id, Instance.Language));
         }
 
         break;
     }
   }
 
-  private void MoveTo(string step, string status, DateTime now, TimeSpan? nextAttemptIn)
-  {
-    Instance.Step = step;
-    Instance.Status = status;
-    Instance.Attempts = 0;
-    Instance.StepStartedAt = now;
-    Instance.NextAttemptAt = now + nextAttemptIn;
-  }
-
-  private void Update(CompanyRegistrationData data)
-  {
-    Data = data;
-    Instance.Data = JsonSerializer.Serialize(data);
-  }
-
-  private void SetFailure(SagaFailure failure)
-  {
-    Failure = failure;
-    Instance.Failure = JsonSerializer.Serialize(failure);
-  }
-
-  private bool IsIn(string step) => string.Compare(Step, step, StringComparison.Ordinal) == 0;
-
   private static TimeSpan ReleaseIntervalAfter(int attempts)
   {
     var interval = ReleaseInterval * Math.Pow(2, Math.Min(attempts, 10));
     return interval < MaximumReleaseInterval ? interval : MaximumReleaseInterval;
   }
-
-  private static T? Deserialize<T>(string? json) where T : class =>
-    json is null ? null : JsonSerializer.Deserialize<T>(json);
 }

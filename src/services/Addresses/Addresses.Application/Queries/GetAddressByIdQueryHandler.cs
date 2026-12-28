@@ -1,9 +1,10 @@
+using Addresses.Application.Dto.Responses;
 using Addresses.Application.Resources;
 using Addresses.Domain.Repositories;
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
 
-namespace Addresses.Application.AddressManagement.GetAddressById;
+namespace Addresses.Application.Queries;
 
 public sealed class GetAddressByIdQueryHandler(IAddressRepository repository)
   : IQueryHandler<GetAddressByIdQuery, AddressDTO>

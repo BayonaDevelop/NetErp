@@ -1,14 +1,16 @@
 using System.Globalization;
 using Commons.I18n;
-using Commons.Messaging;
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
 using Company.Application.Resources;
+using Company.Application.Saga;
+using Saga.Contracts;
+using Saga.Messaging;
+using Saga.Orchestration;
 using CompanyEntity = Company.Domain.Entities.Company;
 
-namespace Company.Application.Registration.Saga;
+namespace Company.Application.MessageHandlers;
 
-public sealed class AddressRegisteredHandler(ISagaStore store, TimeProvider clock, ResxLocalizer localizer)
+public sealed class AddressRegisteredHandler(ISagaStore<CompanyRegistrationSaga> store, TimeProvider clock, ResxLocalizer localizer)
   : IMessageHandler<AddressRegistered>
 {
   public async Task HandleAsync(AddressRegistered message, CancellationToken cancellationToken)
@@ -21,7 +23,7 @@ public sealed class AddressRegisteredHandler(ISagaStore store, TimeProvider cloc
     }
 
     var result = await store.SaveAsync(saga, cancellationToken).ConfigureAwait(false);
-    if (result == SagaSaveResult.DuplicateCompany)
+    if (result == SagaSaveResult.DuplicateKey)
     {
       await RejectCompanyAsync(message.SagaId, now, cancellationToken).ConfigureAwait(false);
     }

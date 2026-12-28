@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Commons.Messaging.Contracts;
 using Company.Application.Contracts;
+using Saga.Contracts;
 using AddressesContracts = Addresses.Application.Contracts;
 using IdentityContracts = Identity.Application.Contracts;
 

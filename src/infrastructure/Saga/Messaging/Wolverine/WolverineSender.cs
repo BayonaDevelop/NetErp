@@ -1,7 +1,7 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 using Wolverine;
 
-namespace Commons.Messaging.Wolverine;
+namespace Saga.Messaging.Wolverine;
 
 public sealed class WolverineSender(IMessageBus bus, MessagingBuilder messaging) : IMessageSender
 {

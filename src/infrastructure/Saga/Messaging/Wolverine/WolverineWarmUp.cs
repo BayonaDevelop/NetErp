@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Wolverine.Runtime;
 
-namespace Commons.Messaging.Wolverine;
+namespace Saga.Messaging.Wolverine;
 
 /// <summary>
 /// Compila los manejadores al arrancar. Sin esto, Wolverine los compila con el primer mensaje, tarda varios

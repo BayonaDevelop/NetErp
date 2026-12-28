@@ -1,4 +1,4 @@
-using Commons.Messaging.Contracts;
+using Saga.Contracts;
 
 namespace Addresses.Application.Contracts;
 

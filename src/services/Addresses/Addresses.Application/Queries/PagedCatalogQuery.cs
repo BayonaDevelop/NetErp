@@ -1,12 +1,12 @@
 using System.ComponentModel;
+using Addresses.Application.Common;
 using Addresses.Application.Resources;
-using Addresses.Application.Text;
 using Addresses.Domain.Repositories;
 using Commons.EndPoints;
 using Commons.Mediator;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Addresses.Application.Catalogs;
+namespace Addresses.Application.Queries;
 
 public abstract record PagedCatalogQuery<TItem> : IQuery<PagedResult<TItem>>
 {

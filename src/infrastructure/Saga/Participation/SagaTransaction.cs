@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace Commons.Messaging.Sagas;
+namespace Saga.Participation;
 
 internal sealed class SagaTransaction(IDbContextTransaction transaction) : ISagaTransaction
 {

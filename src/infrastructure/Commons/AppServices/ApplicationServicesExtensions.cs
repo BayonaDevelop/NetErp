@@ -2,7 +2,6 @@ using System.Reflection;
 using Commons.EndPoints;
 using Commons.ExceptionHandlers;
 using Commons.Mediator;
-using Commons.Messaging;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,8 +9,7 @@ namespace Commons.AppServices;
 
 public static class ApplicationServicesExtensions
 {
-  private static readonly Type[] HandlerTypes = 
-    [typeof(ICommandHandler<,>), typeof(IQueryHandler<,>), typeof(IMessageHandler<>)];
+  private static readonly Type[] HandlerTypes = [typeof(ICommandHandler<,>), typeof(IQueryHandler<,>)];
 
   public static IServiceCollection RegistrationOfApplicationServices(
     this IServiceCollection services, Assembly applicationAssembly)
