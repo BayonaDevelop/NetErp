@@ -43,12 +43,12 @@
               "file": []
             },
             "script": {
-              "res": "if (res.getStatus() === 200) {\n  bru.setVar(\"access_token\", res.getBody().access_token);\n  bru.setVar(\"refresh_token\", res.getBody().refresh_token);\n}"
+              "res": "if (res.getStatus() === 200) {\n  bru.setVar(\"user_id\", res.getBody().user_id);\n  bru.setVar(\"access_token\", res.getBody().access_token);\n  bru.setVar(\"refresh_token\", res.getBody().refresh_token);\n}"
             },
             "vars": {},
             "assertions": [],
             "tests": "",
-            "docs": "Inicia sesión y guarda access_token y refresh_token para las demás peticiones. Tras 3 intentos fallidos desde una misma IP en 10 minutos, la cuenta se bloquea 10 minutos desde esa IP. Responde 200, 400, 401, 429 o 503.",
+            "docs": "Inicia sesión y guarda user_id, access_token y refresh_token para las demás peticiones. Tras 3 intentos fallidos desde una misma IP en 10 minutos, la cuenta se bloquea 10 minutos desde esa IP. Responde 200, 400, 401, 429 o 503.",
             "auth": {
               "mode": "none"
             }

@@ -123,7 +123,13 @@ Como responsable de un servicio, quiero una regla en `CLAUDE.md` que organice el
 
 ### Secrets
 
-Esta spec no necesita secrets nuevos ni cambia los existentes.
+Las sagas no necesitan secrets nuevos ni cambian los existentes.
+
+A petición del responsable (2026-12-27), esta rama incluye también la regla de CORS de `CLAUDE.md`, con un secret nuevo en el proyecto `Gateway`:
+
+- `ALLOWED_ORIGINS`: URLs de los sitios que pueden llamar a los endpoints desde un navegador, separadas por `;`. Por defecto, `http://localhost:4000/`.
+
+Es la única excepción a FR-013: las respuestas a esos sitios agregan los encabezados de CORS. Lo demás queda igual.
 
 ## Success Criteria *(mandatory)*
 

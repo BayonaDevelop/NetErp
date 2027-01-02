@@ -39,6 +39,7 @@ dotnet user-secrets set --id neterp-company 'ConnectionStrings:CompanyTest' '<ca
 dotnet user-secrets set --id neterp-company 'AzureServiceBus:EmulatorSqlPassword' '<contraseña de sa en el SQL Server de localhost>'
 dotnet user-secrets set --id neterp-gateway 'GrafanaPassword' '<contraseña para el usuario admin de Grafana>'
 dotnet user-secrets set --id neterp-gateway 'TelemetryRetentionDays' '30'
+dotnet user-secrets set --id neterp-gateway 'ALLOWED_ORIGINS' 'http://localhost:4000/'
 ```
 
 Rellena todos los valores antes de seguir: `New-EnvFile.ps1` se detiene si falta alguno.

@@ -11,15 +11,16 @@ public sealed class LoginTests : ApiTestBase
 
   [Test]
   [Category("CA04")]
-  public async Task ReturnsBothTokensAndTheLifetimeAsync()
+  public async Task ReturnsTheUserIdBothTokensAndTheLifetimeAsync()
   {
-    await CreateUserAsync(CancellationToken.None).ConfigureAwait(false);
+    var userId = await CreateUserAsync(CancellationToken.None).ConfigureAwait(false);
 
     var response = await PostAsync("/login", TestData.Credentials(), CancellationToken.None).ConfigureAwait(false);
 
     Assert.Multiple(() =>
     {
       Assert.That(response.Status, Is.EqualTo(HttpStatusCode.OK));
+      Assert.That(response.Text("user_id"), Is.EqualTo($"{userId}"));
       Assert.That(response.Text("token_type"), Is.EqualTo("Bearer"));
       Assert.That(response.Body.GetProperty("expires_in").GetInt32(), Is.EqualTo(600));
       Assert.That(response.Text("refresh_token"), Is.Not.Empty);

@@ -142,7 +142,7 @@ paths:
               $ref: '#/components/schemas/Login'
       responses:
         '200':
-          $ref: '#/components/responses/Tokens'
+          $ref: '#/components/responses/LoginResult'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -289,6 +289,18 @@ components:
             total_count: 12
             total_pages: 2
   responses:
+    LoginResult:
+      description: Identificador del usuario y tokens emitidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LoginResponse'
+          example:
+            user_id: 0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70
+            access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+            token_type: Bearer
+            expires_in: 600
+            refresh_token: q8Vt3nW0x2...
     Tokens:
       description: Tokens emitidos
       content:
@@ -405,6 +417,16 @@ components:
       properties:
         refresh_token:
           type: string
+    LoginResponse:
+      allOf:
+        - type: object
+          required: [user_id]
+          properties:
+            user_id:
+              type: string
+              format: uuid
+              description: Identificador del usuario que inició sesión
+        - $ref: '#/components/schemas/Tokens'
     Tokens:
       type: object
       required: [access_token, token_type, expires_in, refresh_token]

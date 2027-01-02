@@ -296,6 +296,16 @@ Las pruebas T019 y T020 se escriben primero y deben fallar; pasan al terminar T0
 - [X] T091 Ejecutar las pruebas de `Identity.Test`, `Company.Test` y `Gateway.Test` (depende de T089)
 - [ ] T092 Reconstruir el contenedor `identity-api` y comprobar CA04 a través del Gateway
 
+## Phase 15: Identificador del usuario en el inicio de sesión (cambio del 2026-12-29)
+
+**Purpose**: la respuesta de `POST /login` incluye `user_id` (FR-006). La de `POST /refresh-token` no cambia. Sustituye lo que dice T043 sobre la respuesta. No cambia las tablas
+
+- [X] T093 Ajustar la prueba de CA04 en `LoginTests` para comprobar `user_id`. Debe fallar
+- [X] T094 Crear `LoginResponseDTO` en `Identity.Application/Dto/Responses/` y usarlo en `LoginCommand`, su manejador y `LoginEndpoint`; ajustar `LoginDescription` en los dos idiomas (depende de T093)
+- [X] T095 Actualizar `contracts/identity-api.openapi.yaml` y `contracts/identity.bruno.json`
+- [X] T096 Ejecutar las pruebas de `Identity.Test` (depende de T094)
+- [ ] T097 Reconstruir el contenedor `identity-api` y comprobar CA04 a través del Gateway
+
 ---
 
 ## Dependencies & Execution Order

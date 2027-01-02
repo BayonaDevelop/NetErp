@@ -4,7 +4,7 @@ Comprueba que nada cambió para quien llama a los endpoints y que los proyectos 
 
 ## 1. Requisitos
 
-- Los servicios funcionando según el [quickstart de Company](../003-company/quickstart.md), secciones 1 a 3. Esta spec no agrega secrets ni scripts.
+- Los servicios funcionando según el [quickstart de Company](../003-company/quickstart.md), secciones 1 a 3. Esta rama agrega el secret `ALLOWED_ORIGINS` del Gateway, incluido en esa sección 3: las URLs de los sitios que pueden llamar a los endpoints desde un navegador, separadas por `;`.
 - Las secciones 5 a 7 crean en la base `erp` empresas, direcciones y usuarios reales: las colecciones de Bruno de Addresses e Identity también tienen altas. Requieren aprobación del responsable, como indica ese quickstart.
 
 ## 2. Antes de cambiar nada: guardar la referencia

@@ -28,7 +28,7 @@ El resto de paquetes son los de [001 R1](../001-addresses/research.md#r1-version
 | Historia | Método y ruta | Token | Respuesta correcta |
 | :--- | :--- | :---: | :--- |
 | HU1 | `POST /api/v1/identity/users` | No | 201 con `{"id": "0193f0a2-7c4e-7b1a-9d35-2f6e8a1c4b70"}` y `Location` |
-| HU2 | `POST /api/v1/identity/login` | No | 200 con los tokens |
+| HU2 | `POST /api/v1/identity/login` | No | 200 con el `user_id` y los tokens |
 | HU3 | `POST /api/v1/identity/refresh-token` | No | 200 con los tokens nuevos |
 | HU4 | `POST /api/v1/identity/logout` | Sí | 204 |
 | HU5 | `GET /api/v1/identity/users?company_id=<número>` | Sí | 200, lista y `X-Pagination` |

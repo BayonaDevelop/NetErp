@@ -87,6 +87,7 @@ $lines = @(
   ConvertTo-EnvLine 'GATEWAY_CERTIFICATE_PASSWORD' (Get-UserSecret 'neterp-gateway' 'KerstelPassword')
   ConvertTo-EnvLine 'GRAFANA_ADMIN_PASSWORD' (Get-UserSecret 'neterp-gateway' 'GrafanaPassword')
   ConvertTo-EnvLine 'TELEMETRY_RETENTION' (ConvertTo-Retention (Get-UserSecret 'neterp-gateway' 'TelemetryRetentionDays'))
+  ConvertTo-EnvLine 'ALLOWED_ORIGINS' (Get-UserSecret 'neterp-gateway' 'ALLOWED_ORIGINS')
 )
 
 $lines += ConvertTo-EnvLine 'NETERP_ENVIRONMENT' $Environment

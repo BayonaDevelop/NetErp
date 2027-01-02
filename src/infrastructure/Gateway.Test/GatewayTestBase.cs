@@ -27,6 +27,7 @@ public abstract class GatewayTestBase
     {
       builder.UseEnvironment("Testing");
       builder.UseSetting("OTEL_EXPORTER_OTLP_TIMEOUT", TelemetryTimeoutInMilliseconds);
+      builder.UseSetting("ALLOWED_ORIGINS", "http://localhost:4000/;https://shop.example.com");
       builder.UseSetting("ReverseProxy:Clusters:addresses:Destinations:api:Address", _api.Address);
       builder.UseSetting("ReverseProxy:Clusters:identity:Destinations:api:Address", _api.Address);
       builder.UseSetting("ReverseProxy:Clusters:company:Destinations:api:Address", _api.Address);

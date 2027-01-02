@@ -305,6 +305,14 @@ Al aprobar un plan, actualiza esta sección.
   - MUST generar un proyecto `Gateway.Test` para las pruebas
   - MUST exponerse como contenedor de `Docker` y admitir solo el protocolo `HTTPS`
   - Los endpoints de un `Api` MUST NOT ser accesibles directamente; siempre se accede a ellos desde el `Gateway`
+  - CORS: las respuestas de todos los endpoints MUST incluir `Access-Control-Allow-Origin` cuando el origen de la petición esté permitido:
+    - Se configura solo en el `Gateway`, con el middleware de CORS de ASP.NET Core y una única política para todas sus rutas; los `Api` MUST NOT configurar CORS, para no duplicar el encabezado
+    - Los orígenes permitidos MUST leerse del secret `ALLOWED_ORIGINS` del proyecto `Gateway`: una lista de URLs separadas por `;` (`http://localhost:4000/` por defecto); MUST NOT ir fijos en el código, en `appsettings.json` ni en el `docker-compose`
+      - `New-EnvFile.ps1` lo copia al `.env` con el mismo nombre, y el `docker-compose` lo pasa al contenedor del `Gateway`
+      - La diagonal final de cada URL MUST quitarse al leerla: el navegador envía el origen sin ella (`http://localhost:4000`) y de otro modo no coincidiría
+    - El encabezado MUST contener solo el origen de la petición; MUST NOT usarse `*`. Si el origen no está en la lista, el encabezado no se envía
+    - MUST aceptar los métodos de los endpoints registrados y los encabezados `Authorization`, `Content-Type`, `Accept-Language` y `X-Pagination`, y exponer `X-Pagination` en las respuestas (`Access-Control-Expose-Headers`)
+    - `Gateway.Test` MUST comprobar un origen permitido, uno no permitido y la petición previa (`OPTIONS`)
 - Solo se construye lo que está en la spec; las ideas nuevas se proponen para una spec futura.
 - Entre dos soluciones, la más simple; la complejidad extra se justifica en el plan.
 - Textos visibles al usuario traducibles, nunca fijos en el código. Por defecto: `es-MX` y `MXN`.

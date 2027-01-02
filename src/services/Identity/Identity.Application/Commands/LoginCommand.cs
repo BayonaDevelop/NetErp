@@ -4,4 +4,4 @@ using Identity.Application.Dto.Responses;
 
 namespace Identity.Application.Commands;
 
-public sealed record LoginCommand(LoginDTO Credentials) : ICommand<TokensDTO>;
+public sealed record LoginCommand(LoginDTO Credentials) : ICommand<LoginResponseDTO>;

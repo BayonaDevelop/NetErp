@@ -88,7 +88,7 @@
     <value>Iniciar sesión</value>
   </data>
   <data name="LoginDescription" xml:space="preserve">
-    <value>Entrega un token de acceso y uno de renovación. Tres fallos desde la misma IP bloquean la cuenta 10 minutos desde esa IP.</value>
+    <value>Entrega el identificador del usuario, un token de acceso y uno de renovación. Tres fallos desde la misma IP bloquean la cuenta 10 minutos desde esa IP.</value>
   </data>
   <data name="RefreshTokenSummary" xml:space="preserve">
     <value>Renovar el token</value>

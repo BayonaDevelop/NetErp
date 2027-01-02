@@ -27,6 +27,10 @@
 
 - Q: ¿El inicio de sesión debe pedir la empresa? → A: No. Se inicia sesión solo con correo y contraseña: el correo es único en toda la base y basta para identificar al usuario. La empresa se obtiene del usuario y se sigue incluyendo en el token de acceso.
 
+### Session 2026-12-29
+
+- Q: ¿La respuesta del inicio de sesión debe incluir el identificador del usuario? → A: Sí, en `user_id`, junto a los tokens, para que el cliente no tenga que decodificar el token de acceso. La respuesta de la renovación (HU3) no cambia.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Los usuarios de esta API son personas o aplicaciones que necesitan llamar a endpoints restringidos de NetErp. En este documento, "HU1" a "HU7" equivalen a "User Story 1" a "User Story 7". La descripción original numeró dos historias como HU6; aquí la consulta de roles es HU7.
@@ -66,7 +70,7 @@ Como usuario del API, quiero crear un usuario con correo (su nombre de usuario),
 
 ### User Story 2 - Iniciar sesión (Priority: P1)
 
-Como usuario del API, quiero iniciar sesión con mi correo y contraseña, para recibir un token de acceso con la duración configurada y un token de renovación.
+Como usuario del API, quiero iniciar sesión con mi correo y contraseña, para recibir mi identificador de usuario, un token de acceso con la duración configurada y un token de renovación.
 
 **Why this priority**: Es la puerta de entrada a todos los endpoints protegidos.
 
@@ -74,7 +78,7 @@ Como usuario del API, quiero iniciar sesión con mi correo y contraseña, para r
 
 **Acceptance Scenarios**:
 
-1. **(CA04)** **Given** existe el usuario activo "jperez@empresa.mx" en la empresa E, **When** inicia sesión con su correo y su contraseña correcta, sin indicar la empresa, **Then** recibe un token de acceso que identifica a la empresa E y vence a los `TokenTimeOut` minutos (10 si no se configura), un token de renovación y el tiempo de vigencia del token de acceso.
+1. **(CA04)** **Given** existe el usuario activo "jperez@empresa.mx" en la empresa E, **When** inicia sesión con su correo y su contraseña correcta, sin indicar la empresa, **Then** recibe su identificador de usuario (el mismo que se entregó al crearlo), un token de acceso que identifica a la empresa E y vence a los `TokenTimeOut` minutos (10 si no se configura), un token de renovación y el tiempo de vigencia del token de acceso.
 2. **Given** la contraseña es incorrecta, el usuario no existe o está inactivo, **When** se intenta iniciar sesión, **Then** se responde "no autorizado" con el mismo mensaje genérico en los tres casos, sin indicar cuál falló.
 3. **(CA05)** **Given** la cuenta tiene 3 intentos fallidos desde una IP en los últimos 10 minutos, **When** se intenta iniciar sesión otra vez desde esa IP, aun con la contraseña correcta, **Then** se rechaza indicando que la cuenta está bloqueada temporalmente, y no se entregan tokens.
 4. **Given** la cuenta quedó bloqueada, **When** pasan 10 minutos desde el tercer intento fallido, **Then** se puede iniciar sesión con la contraseña correcta.
@@ -216,7 +220,7 @@ Como usuario autenticado, quiero obtener la lista de roles, para elegir el rol a
 
 **Sesión**
 
-- **FR-006**: El inicio de sesión MUST pedir y validar solo correo y contraseña, sin pedir la empresa, y entregar un token de acceso con formato JWT estándar, un token de renovación y la vigencia del token de acceso en segundos.
+- **FR-006**: El inicio de sesión MUST pedir y validar solo correo y contraseña, sin pedir la empresa, y entregar el identificador del usuario (`user_id`), un token de acceso con formato JWT estándar, un token de renovación y la vigencia del token de acceso en segundos.
 - **FR-007**: La vigencia del token de acceso MUST leerse en minutos del parámetro de configuración `TokenTimeOut`, modificable por variable de entorno, con 10 minutos por defecto.
 - **FR-008**: Todo token de acceso vencido MUST rechazarse (ver FR-019).
 - **FR-009**: El token de acceso MUST identificar al usuario, su empresa y su rol, sin incluir la contraseña ni datos personales adicionales.

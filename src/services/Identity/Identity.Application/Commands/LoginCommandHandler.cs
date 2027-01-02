@@ -18,9 +18,9 @@ public sealed partial class LoginCommandHandler(
   ISessionTokenFactory sessionTokens,
   TimeProvider clock,
   ILogger<LoginCommandHandler> logger)
-  : ICommandHandler<LoginCommand, TokensDTO>
+  : ICommandHandler<LoginCommand, LoginResponseDTO>
 {
-  public async Task<TokensDTO> HandleAsync(LoginCommand command, CancellationToken cancellationToken)
+  public async Task<LoginResponseDTO> HandleAsync(LoginCommand command, CancellationToken cancellationToken)
   {
     var credentials = command.Credentials;
     var email = credentials.Email!;
@@ -54,7 +54,9 @@ public sealed partial class LoginCommandHandler(
 
     var session = sessionTokens.Create(user!);
     await refreshTokens.AddAsync(session.Stored, cancellationToken).ConfigureAwait(false);
-    return session.Tokens;
+    var tokens = session.Tokens;
+    return new LoginResponseDTO(
+      user!.Id, tokens.AccessToken, tokens.TokenType, tokens.ExpiresIn, tokens.RefreshToken);
   }
 
   private bool IsValidPassword(User? user, string password)

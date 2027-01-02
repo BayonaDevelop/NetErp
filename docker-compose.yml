@@ -130,6 +130,7 @@ services:
     environment:
       Kestrel__Certificates__Default__Path: /https/certificado.pfx
       Kestrel__Certificates__Default__Password: ${GATEWAY_CERTIFICATE_PASSWORD:?Ejecuta New-EnvFile.ps1}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Ejecuta New-EnvFile.ps1}
       Observability__OtlpEndpoint: http://otel-collector:4317
       ASPNETCORE_ENVIRONMENT: ${NETERP_ENVIRONMENT:-Development}
     ports:

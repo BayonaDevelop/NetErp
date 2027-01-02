@@ -88,7 +88,7 @@
     <value>Log in</value>
   </data>
   <data name="LoginDescription" xml:space="preserve">
-    <value>Returns an access token and a refresh token. Three failures from the same IP lock the account for 10 minutes from that IP.</value>
+    <value>Returns the user's identifier, an access token and a refresh token. Three failures from the same IP lock the account for 10 minutes from that IP.</value>
   </data>
   <data name="RefreshTokenSummary" xml:space="preserve">
     <value>Refresh the token</value>
